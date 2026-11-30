@@ -711,23 +711,42 @@ section { position: relative; }
 .menu-group__note { color: rgba(245,233,208,.82); margin: -2px 0 6px; max-width: 60ch; }
 
 /* ---------- spice price list: one packet per group, rows like the shop's price sheet ---------- */
-.pl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
-.pl__group { gap: 6px; }
-.pl__list { list-style: none; margin: 4px 0 0; padding: 0; }
+.pl { padding-top: 18px; }
+/* short groups: balanced newspaper columns so a tall card and two short ones sit side by side */
+.pl__top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 40px 28px; align-items: start; margin-bottom: 40px; }
+.pl__stack { display: flex; flex-direction: column; gap: 40px; }
+.pl__group { gap: 4px; }
+.pl__group .jar__desc { color: var(--cumin-soft); font-size: .95rem; }
+.pl__list { list-style: none; margin: 6px 0 0; padding: 0; }
 .pl__row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline;
-  padding: 9px 0; border-bottom: 1px dashed rgba(58,36,22,.22);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline;
+  padding: 8px 0; border-bottom: 1px dashed rgba(58,36,22,.22);
 }
 .pl__row:last-child { border-bottom: 0; }
 .pl__name { font-weight: 700; color: var(--cumin); overflow-wrap: anywhere; text-decoration: none; }
 a.pl__name:hover { color: var(--chilli); text-decoration: underline; text-underline-offset: 3px; }
 a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px; border-radius: 2px; }
 .pl__prices { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-.pl__size small { font-weight: 600; color: var(--cumin-soft); font-size: .82rem; margin-right: 4px; }
+.pl__size small { font-family: var(--body); font-weight: 600; color: var(--cumin-soft); font-size: .85rem; margin-right: 6px; }
+.pl__ask { font-weight: 600; font-size: .88rem; color: var(--cumin-soft); }
+/* table groups: one price column per pack size, under a header row */
+.pl--table .pl__prices { display: grid; grid-template-columns: repeat(var(--cols), 5.6em); justify-items: end; }
+.pl__head { padding: 0 0 6px; border-bottom: 2px solid var(--cumin); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cumin-soft); }
+.pl__head .pl__prices { font-weight: 700; }
+.pl__cell--none { color: rgba(58,36,22,.3); font-weight: 400; }
 .pl__row .tag { grid-column: 1 / -1; justify-self: start; }
 .pl__row[data-soldout="true"] .pl__name, .pl__row[data-soldout="true"] .pl__prices { text-decoration: line-through; opacity: .6; }
-/* long groups take the full row and flow their list into columns */
-.pl__group--wide { grid-column: 1 / -1; }
+/* long groups take a full-width card and flow their list into columns */
 .pl__group--wide .pl__list { columns: 300px 3; column-gap: 40px; }
 .pl__group--wide .pl__row { break-inside: avoid; }
 .pl__group--wide .pl__row:last-child { border-bottom: 1px dashed rgba(58,36,22,.22); }
+/* size labels inside table cells: hidden on wide screens (the header row says it), shown on phones */
+.pl__z { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 560px) {
+  .pl--table .pl__head { display: none; }
+  .pl--table .pl__row { grid-template-columns: minmax(0, 1fr); }
+  .pl--table .pl__prices { display: flex; flex-flow: row wrap; gap: 2px 18px; justify-content: flex-start; }
+  .pl--table .pl__cell--none { display: none; }
+  .pl--table .pl__z { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: var(--body); font-weight: 600; color: var(--cumin-soft); font-size: .85rem; margin-right: 2px; }
+}
+.pl--table .pl__ask { grid-column: 1 / -1; }

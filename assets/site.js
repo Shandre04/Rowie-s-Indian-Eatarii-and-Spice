@@ -231,17 +231,62 @@
       </div>`).join("");
   }
 
-  // spices are a price list: one packet card per group, one row per spice, one line per pack size
-  function spiceRow(s) {
+  // Spices are a price list: one packet card per group, one row per spice.
+  // A group lays out by its sizes: one size for all -> size in the subtitle, price only;
+  // many items in several sizes -> a size-column table like Rowie's sheet; otherwise size beside the price.
+  const grams = (s) => parseFloat(s) * (/kg/i.test(s) ? 1000 : 1) || 0;
+  const NO_PRICE = `<span class="pl__ask">Price on WhatsApp</span>`;
+
+  function spiceLayout(g) {
+    const sizes = [...new Set(g.items.flatMap((i) => Object.keys(i.prices || {})))].sort((a, b) => grams(a) - grams(b));
+    const multi = g.items.filter((i) => Object.keys(i.prices || {}).length > 1).length;
+    if (sizes.length === 1) return { mode: "single", sizes };
+    if (sizes.length <= 4 && multi / g.items.length >= 0.25) return { mode: "table", sizes };
+    return { mode: "inline", sizes };
+  }
+
+  function spiceRow(s, { mode, sizes }) {
     const sold = !!s.soldOut;
-    const sizes = Object.entries(s.prices || {});
-    const prices = sizes.length
-      ? sizes.map(([size, price]) => `<span class="pl__size"><small>${esc(size)}</small> ${esc(price)}</span>`).join("")
-      : `<span class="pl__size"><small>Price on WhatsApp</small></span>`;
+    const p = s.prices || {};
+    const own = Object.entries(p);
+    let prices;
+    if (!own.length) {
+      prices = NO_PRICE;
+    } else if (mode === "table") {
+      prices = sizes.map((z) => has(p[z])
+        ? `<span class="pl__cell"><small class="pl__z">${esc(z)} </small>${esc(p[z])}</span>`
+        : `<span class="pl__cell pl__cell--none" aria-hidden="true">–</span>`).join("");
+    } else if (mode === "single") {
+      prices = own.map(([, price]) => `<span class="pl__size">${esc(price)}</span>`).join("");
+    } else {
+      prices = own.map(([size, price]) => `<span class="pl__size"><small>${esc(size)}</small> ${esc(price)}</span>`).join("");
+    }
     const name = sold
       ? `<span class="pl__name">${esc(s.name)}<span class="sr-only"> (sold out)</span></span>`
       : `<a class="pl__name" href="${wa(`Hi Rowie's, I'd like to order the ${s.name}.`)}" target="_blank" rel="noopener">${esc(s.name)}</a>`;
     return `<li class="pl__row" data-soldout="${sold}">${name}<span class="pl__prices">${prices}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</li>`;
+  }
+
+  function spiceCard(g) {
+    const lay = spiceLayout(g);
+    const wide = g.items.length > 24;
+    const sub = [has(g.note) ? esc(g.note) : "", lay.mode === "single" ? `${esc(lay.sizes[0])} packs` : ""].filter(Boolean).join(" · ");
+    const head = lay.mode === "table"
+      ? `<li class="pl__row pl__head" aria-hidden="true"><span>Pack size</span><span class="pl__prices">${lay.sizes.map((z) => `<span class="pl__cell">${esc(z)}</span>`).join("")}</span></li>`
+      : "";
+    return `
+      <section class="jar pl__group pl--${lay.mode}${wide ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}" style="--cols:${lay.sizes.length}">
+        <h3 class="jar__name">${esc(g.group)}</h3>
+        ${sub ? `<p class="jar__desc">${sub}</p>` : ""}
+        <ul class="pl__list">${head}${g.items.map((s) => spiceRow(s, lay)).join("")}</ul>
+      </section>`;
+  }
+
+  // two stacks balanced by row count: each group goes to the shorter stack
+  function stacks(groups) {
+    const out = [[], []], len = [0, 0];
+    groups.forEach((g) => { const i = len[0] <= len[1] ? 0 : 1; out[i].push(g); len[i] += g.items.length + 3; });
+    return out.filter((st) => st.length);
   }
 
   function renderSpices(c) {
@@ -252,12 +297,12 @@
       host.innerHTML = `<p class="notice">The shelf list isn't up yet. Message us on WhatsApp to ask what's in stock.</p>`;
       return;
     }
-    host.innerHTML = `<div class="jars pl">${groups.map((g) => `
-      <section class="jar pl__group${g.items.length > 24 ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}">
-        <h3 class="jar__name">${esc(g.group)}</h3>
-        ${has(g.note) ? `<p class="jar__desc">${esc(g.note)}</p>` : ""}
-        <ul class="pl__list">${g.items.map(spiceRow).join("")}</ul>
-      </section>`).join("")}</div>`;
+    // short groups flow into balanced columns; long groups get a full-width card underneath
+    const small = groups.filter((g) => g.items.length <= 24), big = groups.filter((g) => g.items.length > 24);
+    host.innerHTML = `<div class="pl">
+      ${small.length ? `<div class="pl__top">${stacks(small).map((st) => `<div class="pl__stack">${st.map(spiceCard).join("")}</div>`).join("")}</div>` : ""}
+      ${big.map(spiceCard).join("")}
+    </div>`;
   }
 
   function renderLogo(c) {
