@@ -304,10 +304,39 @@
     }
     // short groups flow into balanced columns; long groups get a full-width card underneath
     const small = groups.filter((g) => g.items.length <= 24), big = groups.filter((g) => g.items.length > 24);
-    host.innerHTML = `<div class="pl">
-      ${small.length ? `<div class="pl__top">${stacks(small).map((st) => `<div class="pl__stack">${st.map(spiceCard).join("")}</div>`).join("")}</div>` : ""}
-      ${big.map(spiceCard).join("")}
-    </div>`;
+    host.innerHTML = `
+      <div class="spice-search" role="search">
+        <label class="sr-only" for="spice-q">Search the spices</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="spice-q" type="search" placeholder="Search spices, like garam masala" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </div>
+      <p class="spice-search__none" hidden></p>
+      <p class="sr-only" role="status" data-spice-count></p>
+      <div class="pl">
+        ${small.length ? `<div class="pl__top">${stacks(small).map((st) => `<div class="pl__stack">${st.map(spiceCard).join("")}</div>`).join("")}</div>` : ""}
+        ${big.map(spiceCard).join("")}
+      </div>`;
+    spiceSearch(host);
+  }
+
+  // filter the shelf as you type: hides rows that don't match, then any card left empty
+  function spiceSearch(host) {
+    const input = $("#spice-q", host), none = $(".spice-search__none", host), count = $("[data-spice-count]", host);
+    const norm = (s) => s.toLowerCase().replace(/chilly/g, "chilli").replace(/[^a-z0-9]+/g, " ").trim();
+    const rows = $$(".pl__row:not(.pl__head)", host).map((r) => [r, norm(r.querySelector(".pl__name").textContent + (r.closest(".pl__group--wide") ? "" : " " + r.closest(".pl__group").getAttribute("aria-label")))]);
+    let t;
+    input.addEventListener("input", () => {
+      const words = norm(input.value).split(" ").filter(Boolean);
+      let shown = 0;
+      rows.forEach(([r, text]) => { const hit = words.every((w) => text.includes(w)); r.hidden = !hit; if (hit) shown++; });
+      $$(".pl__group", host).forEach((g) => { g.hidden = !$(".pl__row:not(.pl__head):not([hidden])", g); });
+      $$(".pl__stack, .pl__top", host).forEach((s) => { s.hidden = !$(".pl__group:not([hidden])", s); });
+      const q = input.value.trim();
+      none.hidden = shown > 0;
+      if (!shown) none.innerHTML = `Nothing on the list matches “${esc(q)}”. Stock changes, so <a href="${wa(`Hi Rowie's, do you have ${q}?`)}" target="_blank" rel="noopener">ask Rowie on WhatsApp</a>.`;
+      clearTimeout(t);
+      t = setTimeout(() => { count.textContent = words.length ? `${shown} spice${shown === 1 ? "" : "s"} found` : ""; }, 400);
+    });
   }
 
   function renderLogo(c) {
@@ -433,7 +462,7 @@
         </fieldset>
         <label class="sheet__field" data-address${form.how === "deliver" ? "" : " hidden"}><span>Delivery address</span><textarea name="address" rows="2" autocomplete="street-address">${esc(form.address)}</textarea></label>
         <div class="sheet__pair">
-          <label class="sheet__field"><span>Your name <i>optional</i></span><input name="name" autocomplete="given-name" value="${esc(form.name)}"></label>
+          <label class="sheet__field"><span>Your name</span><input name="name" autocomplete="given-name" required aria-describedby="name-err" value="${esc(form.name)}"><span class="sheet__err" id="name-err" hidden>Add your name so Rowie knows whose order it is.</span></label>
           <label class="sheet__field"><span>Time <i>optional</i></span><input name="time" type="time" value="${esc(form.time)}"></label>
         </div>
         <label class="sheet__field"><span>Note <i>optional</i></span><textarea name="note" rows="2">${esc(form.note)}</textarea></label>
@@ -443,7 +472,14 @@
       syncSend();
     }
 
-    const syncSend = () => { const a = $("[data-basket-send]"); if (a) a.href = wa(message()); };
+    // the name is required: without it the send button stays dimmed and a tap explains why
+    const syncSend = () => {
+      const a = $("[data-basket-send]"); if (!a) return;
+      const ok = !!form.name.trim();
+      a.href = wa(message());
+      a.setAttribute("aria-disabled", String(!ok));
+      if (ok) { $("#name-err").hidden = true; $("input[name=name]", body).removeAttribute("aria-invalid"); }
+    };
 
     function sync() {
       const n = count();
@@ -476,9 +512,20 @@
     }
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-add],[data-basket-open],[data-basket-close],[data-inc],[data-dec],[data-basket-clear]");
+      const t = e.target.closest("[data-add],[data-basket-open],[data-basket-close],[data-inc],[data-dec],[data-basket-clear],[data-basket-send]");
       if (!t) {
         if (e.target === sheet) sheet.close();   // a tap on the backdrop closes
+        return;
+      }
+      if (t.matches("[data-basket-send]")) {
+        if (!form.name.trim()) {
+          e.preventDefault();
+          const nameInput = $("input[name=name]", body);
+          $("#name-err").hidden = false;
+          nameInput.setAttribute("aria-invalid", "true");
+          nameInput.focus();
+          nameInput.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        }
         return;
       }
       if (t.matches("[data-add]")) add(t);
