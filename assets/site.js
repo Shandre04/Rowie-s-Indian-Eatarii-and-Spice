@@ -466,17 +466,63 @@
           <label class="sheet__field"><span>Time <i>optional</i></span><input name="time" type="time" value="${esc(form.time)}"></label>
         </div>
         <label class="sheet__field"><span>Note <i>optional</i></span><textarea name="note" rows="2">${esc(form.note)}</textarea></label>
-        <a class="btn btn--order sheet__send" data-basket-send target="_blank" rel="noopener">${WA_ICON}Send order on WhatsApp</a>
-        <p class="sheet__fine">This opens WhatsApp with your order typed out. Nothing is paid here: Rowie confirms your order and the total on WhatsApp. Meals are ready from 12:30.</p>
-        <button type="button" class="sheet__clear" data-basket-clear>Clear order</button>`;
-      syncSend();
+        <div class="sheet__actions" data-basket-actions></div>`;
+      renderActions();
+    }
+
+    // "are you sure" steps: sending and clearing both ask once, inside the docket
+    let confirm = null; // null | "send" | "clear" | "sent"
+    function renderActions() {
+      const host = $("[data-basket-actions]"); if (!host) return;
+      const how = { collect: "collecting at the shop", uber: "an Uber collects", deliver: "delivery" }[form.how];
+      const n = count();
+      if (confirm === "send") {
+        host.innerHTML = `
+          <div class="confirm" role="group" aria-labelledby="confirm-q">
+            <p class="confirm__q" id="confirm-q">Send this order to Rowie's?</p>
+            <p class="confirm__sum">${n} item${n === 1 ? "" : "s"} · ${rand(total())}${unpriced() ? " plus items to price" : ""} · ${how} · for ${esc(form.name.trim())}</p>
+            <div class="confirm__acts">
+              <a class="btn btn--order" data-basket-go href="${esc(wa(message()))}" target="_blank" rel="noopener">${WA_ICON}Yes, send it</a>
+              <button type="button" class="btn btn--ghost" data-basket-back>Go back</button>
+            </div>
+          </div>`;
+        $("[data-basket-go]", host).focus();
+      } else if (confirm === "clear") {
+        host.innerHTML = `
+          <div class="confirm confirm--warn" role="group" aria-labelledby="confirm-q">
+            <p class="confirm__q" id="confirm-q">Clear your whole order?</p>
+            <p class="confirm__sum">This takes all ${n} item${n === 1 ? "" : "s"} out of your order.</p>
+            <div class="confirm__acts">
+              <button type="button" class="btn" data-basket-clear-yes>Yes, clear it</button>
+              <button type="button" class="btn btn--ghost" data-basket-back>Keep my order</button>
+            </div>
+          </div>`;
+        $("[data-basket-back]", host).focus();
+      } else if (confirm === "sent") {
+        host.innerHTML = `
+          <div class="confirm" role="status">
+            <p class="confirm__q">WhatsApp is opening with your order.</p>
+            <p class="confirm__sum">Press send there, and Rowie will reply to confirm. Once it's sent, you can clear this order.</p>
+            <div class="confirm__acts">
+              <button type="button" class="btn" data-basket-clear-yes>Clear this order</button>
+              <button type="button" class="btn btn--ghost" data-basket-back>Keep it</button>
+            </div>
+          </div>`;
+      } else {
+        host.innerHTML = `
+          <a class="btn btn--order sheet__send" data-basket-send href="#" role="button">${WA_ICON}Send order on WhatsApp</a>
+          <p class="sheet__fine">This opens WhatsApp with your order typed out. Nothing is paid here: Rowie confirms your order and the total on WhatsApp. Meals are ready from 12:30.</p>
+          <button type="button" class="sheet__clear" data-basket-clear>Clear order</button>`;
+        syncSend();
+      }
+      // bring the whole question into view on short phone screens
+      if (confirm) host.scrollIntoView({ block: "end", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
 
     // the name is required: without it the send button stays dimmed and a tap explains why
     const syncSend = () => {
       const a = $("[data-basket-send]"); if (!a) return;
       const ok = !!form.name.trim();
-      a.href = wa(message());
       a.setAttribute("aria-disabled", String(!ok));
       if (ok) { $("#name-err").hidden = true; $("input[name=name]", body).removeAttribute("aria-invalid"); }
     };
@@ -508,18 +554,20 @@
       const i = items[ix]; if (!i) return;
       i.q += d;
       if (i.q <= 0) items.splice(ix, 1);
+      confirm = null;
       save(); sync(); renderBody();
     }
 
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-add],[data-basket-open],[data-basket-close],[data-inc],[data-dec],[data-basket-clear],[data-basket-send]");
+      const t = e.target.closest("[data-add],[data-basket-open],[data-basket-close],[data-inc],[data-dec],[data-basket-clear],[data-basket-send],[data-basket-go],[data-basket-back],[data-basket-clear-yes]");
       if (!t) {
         if (e.target === sheet) sheet.close();   // a tap on the backdrop closes
         return;
       }
       if (t.matches("[data-basket-send]")) {
-        if (!form.name.trim()) {
-          e.preventDefault();
+        e.preventDefault();   // the send button only asks; "Yes, send it" opens WhatsApp
+        if (form.name.trim()) { confirm = "send"; renderActions(); }
+        else {
           const nameInput = $("input[name=name]", body);
           $("#name-err").hidden = false;
           nameInput.setAttribute("aria-invalid", "true");
@@ -529,18 +577,21 @@
         return;
       }
       if (t.matches("[data-add]")) add(t);
-      else if (t.matches("[data-basket-open]")) { renderBody(); sheet.showModal(); }
+      else if (t.matches("[data-basket-open]")) { confirm = null; renderBody(); sheet.showModal(); }
+      else if (t.matches("[data-basket-go]")) { confirm = "sent"; setTimeout(renderActions, 0); }   // let the link open WhatsApp first
+      else if (t.matches("[data-basket-back]")) { confirm = null; renderActions(); $("[data-basket-send]")?.focus(); }
+      else if (t.matches("[data-basket-clear-yes]")) { confirm = null; items = []; save(); sync(); renderBody(); }
       else if (t.matches("[data-basket-close]")) sheet.close();
       else if (t.matches("[data-inc]")) change(+t.dataset.inc, 1);
       else if (t.matches("[data-dec]")) change(+t.dataset.dec, -1);
-      else if (t.matches("[data-basket-clear]")) { items = []; save(); sync(); renderBody(); }
+      else if (t.matches("[data-basket-clear]")) { confirm = "clear"; renderActions(); }
     });
     body.addEventListener("input", (e) => {
       const el = e.target;
       if (el.matches("[data-side]")) { items[+el.dataset.side].side = el.value; save(); }
       else if (el.name && el.name in form) form[el.name] = el.value;
       if (el.name === "how") $("[data-address]").hidden = el.value !== "deliver";
-      syncSend();
+      if (confirm === "send" || confirm === "sent") { confirm = null; renderActions(); } else syncSend();
     });
     // another tab changed the basket
     addEventListener("storage", (e) => { if (e.key === BASKET_KEY) { try { items = JSON.parse(e.newValue) || []; } catch (x) { items = []; } sync(); if (sheet.open) renderBody(); } });

@@ -897,3 +897,23 @@ body[data-basket="full"] { padding-bottom: 96px; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5 5 15' stroke='%236E5341' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 20px no-repeat;
 }
 .sheet__pair { align-items: start; }
+
+/* ---------- "are you sure" panel inside the order docket ---------- */
+.sheet__actions { margin-top: 22px; scroll-margin-bottom: 24px; }
+.sheet__actions .sheet__send { margin-top: 0; }
+.confirm {
+  position: sticky; bottom: max(14px, env(safe-area-inset-bottom, 0px)); z-index: 3;
+  padding: 18px 18px 16px; border: 2px dashed var(--chilli); border-radius: 14px; background: var(--paper);
+  box-shadow: 0 2px 0 rgba(58,36,22,.1), 0 16px 30px -14px rgba(58,36,22,.55);
+  animation: confirm-in 220ms var(--ease-out);
+}
+.confirm--warn { border-color: var(--cumin); }
+.confirm__q { font-family: var(--hand); font-weight: 700; font-size: 1.7rem; line-height: 1.1; color: var(--chilli); }
+.confirm--warn .confirm__q { color: var(--cumin); }
+.confirm__sum { margin-top: 6px; color: var(--cumin-soft); overflow-wrap: anywhere; }
+.confirm__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.confirm__acts .btn { flex: 1 1 160px; }
+.confirm__acts .btn--order { font-size: 1.1rem; min-height: 54px; }
+.confirm .btn:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+@keyframes confirm-in { from { transform: translateY(10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .confirm { animation: none; } }
