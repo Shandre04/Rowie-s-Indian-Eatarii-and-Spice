@@ -10,7 +10,7 @@
 
   "favourite": {
     "dish": "Lamb/Mutton curry",
-    "comesWith": "Lamb on the bone, with basmati rice or roti, and salad."
+    "comesWith": "Lamb on the bone, with 2 roti or basmati rice, and salad."
   },
 
   "hours": {
@@ -28,7 +28,7 @@
   "menu": [
     {
       "group": "Curries",
-      "note": "All curries come with basmati rice or roti, plus a side salad.",
+      "note": "All curries come with 2 roti or basmati rice, plus a side salad.",
       "items": [
         { "name": "Lamb/Mutton Curry", "description": "Lamb on the bone.", "price": "R145", "signature": true, "soldOut": false },
         { "name": "Chicken Curry", "description": "", "price": "R125", "signature": true, "soldOut": false },
@@ -54,7 +54,7 @@
     {
       "group": "Rotis and sides",
       "items": [
-        { "name": "Roti", "description": "", "price": "", "signature": true, "soldOut": false, "placeholder": "Sizes, fillings and price, from Rowie" },
+        { "name": "Roti (pack of 5)", "description": "", "price": "R49.95", "signature": true, "soldOut": false },
         { "name": "", "description": "", "price": "", "signature": false, "soldOut": false, "placeholder": "Sides: names and prices from Rowie" }
       ]
     }
