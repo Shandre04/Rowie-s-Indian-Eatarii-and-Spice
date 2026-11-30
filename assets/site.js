@@ -74,7 +74,7 @@
         price: p === "long" ? "R1 250" : "", soldOut: p === "soldout",
       };
     }
-    if (p === "none") { c.special = { show: false }; c.favourite = null; }
+    if (p === "none") { c.special = { show: false }; c.setMeals = null; }
     if (p === "long") {
       c.menu = [{ group: "Curries met 'n baie lang naam vir die groep (preview)", items: [
         { name: "Durban-style mutton and potato curry with extra-thick gravy (preview)", description: "Very long description to test wrapping. Lamb on the bone, potato, basmati rice or roti, sambals and salad, made fresh in the shop every morning. (preview)", price: "R1 250", signature: true, soldOut: false },
@@ -143,9 +143,9 @@
     const sp = c?.special;
     const today = nowInSA().date;
     const isToday = sp && sp.show !== false && has(sp.dish) && (!has(sp.date) || sp.date === today) && has(sp.date);
-    const fav = c?.favourite && has(c.favourite.dish) ? c.favourite : null;
+    const set = setMealDays(c);
 
-    if (!isToday && !fav) { section.hidden = true; return; }
+    if (!isToday && !set.length) { section.hidden = true; return; }
     section.hidden = false;
 
     const heading = $("[data-special-heading]");
@@ -171,23 +171,50 @@
           </div>
         </div>`;
     } else {
-      heading.textContent = "The one to try first.";
-      lede.textContent = "The special changes every day and often sells out. Ask what's on today, or go straight for the lamb.";
+      // no dated special: show the week's set meals, with today's on top when there is one
+      const todays = set.find((s) => s.day === nowInSA().day);
+      heading.textContent = todays ? "Today is set meal day." : "Set meals, three days a week.";
+      lede.textContent = todays
+        ? "It often sells out, so get your order in early."
+        : "The other days the meal changes. Ask what's on today, or plan for a set meal day.";
       html = `
         <div class="docket">
-          <div class="docket__top"><span>House favourite</span><span>Every day*</span></div>
-          <p class="docket__dish">${esc(fav.dish)}</p>
-          ${has(fav.comesWith) ? `<p class="docket__with">${esc(fav.comesWith)}</p>` : ""}
-          <p class="docket__price"><small>Price on WhatsApp</small></p>
+          <div class="docket__top"><span>${todays ? "Today's set meal" : "Set meals"}</span><span>${esc(set.map((s) => DAY_SHORT[s.day]).join(" · "))}</span></div>
+          ${todays ? `<p class="docket__dish">${esc(todays.dish)}</p>` : ""}
+          <ul class="setmeals">${set.map((s) => `
+            <li class="setmeals__row"${s === todays ? ' aria-current="date"' : ""}>
+              <span class="setmeals__day">${DAY_LABEL[s.day]}</span>
+              <span class="setmeals__dish">${esc(s.dish)}</span>
+              ${s === todays ? '<span class="tag setmeals__today">Today</span>' : ""}
+            </li>`).join("")}
+          </ul>
           <div class="docket__act">
-            <a class="btn" href="${wa(`Hi Rowie's, I'd like to order the ${fav.dish}.`)}" target="_blank" rel="noopener">${WA_ICON}Order this on WhatsApp</a>
-            <a class="btn btn--ghost" href="${wa("Hi Rowie's, what's today's special?")}" target="_blank" rel="noopener">What's today's special?</a>
+            ${todays
+              ? `<a class="btn" href="${wa(`Hi Rowie's, I'd like to order today's set meal: ${todays.dish}.`)}" target="_blank" rel="noopener">${WA_ICON}Order today's set meal</a>
+                 <a class="btn btn--ghost" href="menu.html">See the menu</a>`
+              : `<a class="btn" href="${wa("Hi Rowie's, what's on today?")}" target="_blank" rel="noopener">${WA_ICON}Ask what's on today</a>
+                 <a class="btn btn--ghost" href="menu.html">See the menu</a>`}
           </div>
-          <p class="docket__note">*${ph("Confirm lamb curry is on every day")}</p>
         </div>`;
     }
     host.innerHTML = html;
     if (isToday) requestAnimationFrame(() => host.firstElementChild?.classList.add("is-in"));
+  }
+
+  // set meals from content.json, in week order: [{ day: "thursday", dish: "Tripe & Trotters" }, ...]
+  function setMealDays(c) {
+    const m = c?.setMeals || {};
+    return ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+      .filter((d) => has(m[d])).map((d) => ({ day: d, dish: m[d].trim() }));
+  }
+
+  // the menu page's "today's special" note lists the set meals too
+  function renderSetMealNote(c) {
+    const host = $("[data-set-meals]"); if (!host) return;
+    const set = setMealDays(c);
+    host.textContent = set.length
+      ? `Most days the meal changes. Set meals: ${set.map((x) => `${DAY_LABEL[x.day]}, ${x.dish}`).join("; ")}.`
+      : "";
   }
 
   function formatDate(iso) {
@@ -841,6 +868,7 @@
     renderHours(c);
     renderFootHours(c);
     renderSpecial(c);
+    renderSetMealNote(c);
     renderMenu(c, { signatureOnly: true });
     renderMenu(c, { signatureOnly: false });
     renderSpices(c);

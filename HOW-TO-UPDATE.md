@@ -24,12 +24,25 @@ Find the `"special"` part at the top:
 },
 ```
 
-- **date:** today's date as year-month-day. The special only shows on that date, so if you forget to update it, the site won't show yesterday's food. It shows the lamb curry as the "house favourite" instead.
+- **date:** today's date as year-month-day. The special only shows on that date, so if you forget to update it, the site won't show yesterday's food. It shows the week's set meals instead.
 - **dish:** the name of the special.
 - **comesWith:** what's on the plate.
 - **price:** for example `"R95"`. Leave it as `""` and the site says "Price on WhatsApp".
 - **soldOut:** change to `true` when it's finished. The site stamps it SOLD OUT and the button changes to "Ask what's next".
 - **show:** change to `false` to hide the special completely.
+
+### Set meals
+
+```json
+"setMeals": {
+  "thursday": "Tripe & Trotters",
+  "friday": "Lamb Curry or Bunny Chows",
+  "saturday": "Lamb Biryani",
+  ...
+}
+```
+
+Each day with a set meal shows on the home page, and on that day it's marked "Today". Leave a day as `""` if it has no set meal.
 
 ## 2. Sold out on the menu or a spice
 

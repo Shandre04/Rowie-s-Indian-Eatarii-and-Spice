@@ -917,3 +917,23 @@ body[data-basket="full"] { padding-bottom: 96px; }
 .confirm .btn:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
 @keyframes confirm-in { from { transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .confirm { animation: none; } }
+
+/* ---------- set meals on the special docket ---------- */
+.setmeals { list-style: none; margin: 18px 0 0; padding: 0; }
+.docket__dish + .setmeals { margin-top: 14px; }
+.setmeals__row {
+  display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px dashed var(--line); min-height: 34px;
+}
+.setmeals__row:last-child { border-bottom: 0; }
+.setmeals__day { font-weight: 700; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; color: var(--cumin-soft); }
+.setmeals__dish { font-family: var(--hand); font-weight: 700; font-size: 1.45rem; line-height: 1.15; color: var(--cumin); overflow-wrap: anywhere; }
+.setmeals__row[aria-current="date"] .setmeals__day { color: var(--chilli); }
+.setmeals__row[aria-current="date"] .setmeals__dish { color: var(--chilli); }
+.setmeals__today { align-self: center; }
+@media (max-width: 420px) {
+  .setmeals__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .setmeals__day { grid-column: 1; }
+  .setmeals__dish { grid-column: 1 / -1; grid-row: 2; }
+  .setmeals__today { grid-column: 2; grid-row: 1; }
+}

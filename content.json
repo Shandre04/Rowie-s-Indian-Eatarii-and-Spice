@@ -8,9 +8,14 @@
     "soldOut": false
   },
 
-  "favourite": {
-    "dish": "Lamb/Mutton curry",
-    "comesWith": "Lamb on the bone, with 2 roti or basmati rice, and salad."
+  "setMeals": {
+    "monday": "",
+    "tuesday": "",
+    "wednesday": "",
+    "thursday": "Tripe & Trotters",
+    "friday": "Lamb Curry or Bunny Chows",
+    "saturday": "Lamb Biryani",
+    "sunday": ""
   },
 
   "hours": {
