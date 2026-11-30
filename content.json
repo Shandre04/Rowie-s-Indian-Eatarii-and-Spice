@@ -9,7 +9,7 @@
   },
 
   "favourite": {
-    "dish": "Lamb curry",
+    "dish": "Lamb/Mutton curry",
     "comesWith": "Lamb on the bone, with basmati rice or roti, and salad."
   },
 
@@ -28,15 +28,27 @@
   "menu": [
     {
       "group": "Curries",
+      "note": "All curries come with basmati rice or roti, plus a side salad.",
       "items": [
-        { "name": "Lamb curry", "description": "Lamb on the bone. With basmati rice or roti, and salad.", "price": "", "signature": true, "soldOut": false },
-        { "name": "", "description": "", "price": "", "signature": false, "soldOut": false, "placeholder": "More curries: names and prices from Rowie" }
+        { "name": "Lamb/Mutton Curry", "description": "Lamb on the bone.", "price": "R145", "signature": true, "soldOut": false },
+        { "name": "Chicken Curry", "description": "", "price": "R125", "signature": true, "soldOut": false },
+        { "name": "Tripe & Trotters", "description": "", "price": "R135", "signature": false, "soldOut": false },
+        { "name": "Beef Curry", "description": "", "price": "R145", "signature": false, "soldOut": false },
+        { "name": "Mince Salomies/Curry", "description": "", "price": "R85", "signature": false, "soldOut": false },
+        { "name": "Prawn & Chicken Curry", "description": "", "price": "R165", "signature": false, "soldOut": false },
+        { "name": "Vegetable Curry", "description": "", "price": "R65", "signature": false, "soldOut": false },
+        { "name": "Beans Curry", "description": "", "price": "R65", "signature": false, "soldOut": false },
+        { "name": "Chicken Tikka Masala", "description": "", "price": "R125", "signature": false, "soldOut": false },
+        { "name": "Fish Curry", "description": "", "price": "R135", "signature": false, "soldOut": false },
+        { "name": "Crayfish Curry", "description": "", "price": "R195", "signature": false, "soldOut": false }
       ]
     },
     {
       "group": "Biryani",
+      "note": "All biryanis come with raita.",
       "items": [
-        { "name": "Biryani", "description": "", "price": "", "signature": true, "soldOut": false, "placeholder": "What's in it and the options, from Rowie" }
+        { "name": "Lamb Biryani (1kg)", "description": "", "price": "R150", "signature": true, "soldOut": false },
+        { "name": "Chicken Biryani (1kg)", "description": "", "price": "R135", "signature": true, "soldOut": false }
       ]
     },
     {
@@ -49,9 +61,126 @@
   ],
 
   "spices": [
-    { "name": "", "description": "", "heat": 0, "goodFor": "", "size": "", "price": "", "soldOut": false, "placeholder": "Spice from the shelf: name, size, price and heat, from Rowie" },
-    { "name": "", "description": "", "heat": 0, "goodFor": "", "size": "", "price": "", "soldOut": false, "placeholder": "Spice from the shelf: name, size, price and heat, from Rowie" },
-    { "name": "", "description": "", "heat": 0, "goodFor": "", "size": "", "price": "", "soldOut": false, "placeholder": "Spice from the shelf: name, size, price and heat, from Rowie" }
+    {
+      "group": "Masala",
+      "note": "",
+      "items": [
+        { "name": "Akhni Masala", "prices": {"100g": "R32.95", "250g": "R79.95"}, "soldOut": false },
+        { "name": "Biryani Masala", "prices": {"100g": "R32.95", "250g": "R79.95"}, "soldOut": false },
+        { "name": "Butter Chicken Masala", "prices": {"100g": "R32.95", "250g": "R79.95"}, "soldOut": false },
+        { "name": "Dhania Powder", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Dhania & Jeera Mix", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Garam Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Hot Chilli Powder", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Jeera Powder", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Kashmiri Mix Masala", "prices": {"100g": "R32.95", "250g": "R79.95", "500g": "R149.95"}, "soldOut": false },
+        { "name": "Kashmiri Wet Masala", "prices": {"100g": "R32.95", "250g": "R79.95", "500g": "R149.95"}, "soldOut": false },
+        { "name": "Kashmiri Chilli Powder", "prices": {"100g": "R32.95", "250g": "R79.95", "500g": "R149.95"}, "soldOut": false },
+        { "name": "Leaf Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Mother-in-Law Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Mutton & Chicken Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Mix Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Pickle Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Romborosi", "prices": {"100g": "R32.95", "250g": "R79.95", "500g": "R149.95"}, "soldOut": false },
+        { "name": "Seafood Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Tandoori Masala", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Turmeric Powder", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Eleven-in-One Spices", "prices": {"100g": "R32.95"}, "soldOut": false }
+      ]
+    },
+    {
+      "group": "MSW ready mixes",
+      "note": "",
+      "items": [
+        { "name": "MSW Butter Chicken Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Chana Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Chicken Biryani Mix", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Chicken Gravy Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Chicken Tikka Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Fish Curry Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Fish Fry Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Mutton Biryani Mix", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Mutton Gravy Mix", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Paneer Butter Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Paneer Tikka Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
+        { "name": "MSW Veg Biryani Mix", "prices": {"100g": "R39.95"}, "soldOut": false }
+      ]
+    },
+    {
+      "group": "Falooda mix",
+      "note": "",
+      "items": [
+        { "name": "Badam Pista", "prices": {"200g": "R39.95"}, "soldOut": false },
+        { "name": "Kesar Pista", "prices": {"200g": "R39.95"}, "soldOut": false },
+        { "name": "Kulfi", "prices": {"200g": "R39.95"}, "soldOut": false },
+        { "name": "Badam Rose", "prices": {"200g": "R39.95"}, "soldOut": false }
+      ]
+    },
+    {
+      "group": "Spices, herbs and seeds",
+      "note": "",
+      "items": [
+        { "name": "Braising Spice", "prices": {"100g": "R35.95"}, "soldOut": false },
+        { "name": "Black Elachi", "prices": {"25g": "R28.95"}, "soldOut": false },
+        { "name": "Braai Spice", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "BBQ Spice", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Black Pepper Whole", "prices": {"50g": "R31.95", "100g": "R55.95"}, "soldOut": false },
+        { "name": "Black Pepper Powder", "prices": {"50g": "R31.95"}, "soldOut": false },
+        { "name": "Basil", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Bay Leaves", "prices": {"25g": "R23.95"}, "soldOut": false },
+        { "name": "Chia Seeds", "prices": {"100g": "R40.95"}, "soldOut": false },
+        { "name": "Chip Spice", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Chicken Spice", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Chilli Bite Mix", "prices": {"500g": "R41.95"}, "soldOut": false },
+        { "name": "Cajun Spice", "prices": {"100g": "R30.95"}, "soldOut": false },
+        { "name": "Crushed Chillies", "prices": {"100g": "R26.95"}, "soldOut": false },
+        { "name": "Cloves Whole", "prices": {"25g": "R25.95"}, "soldOut": false },
+        { "name": "Cayenne Pepper", "prices": {"100g": "R26.95"}, "soldOut": false },
+        { "name": "Cinnamon Sticks", "prices": {"50g": "R25.95"}, "soldOut": false },
+        { "name": "Cinnamon Sticks (Round)", "prices": {"50g": "R25.95"}, "soldOut": false },
+        { "name": "Cinnamon Powder", "prices": {"50g": "R25.95"}, "soldOut": false },
+        { "name": "Dhania Seeds", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Dry Whole Chilli", "prices": {"50g": "R22.95"}, "soldOut": false },
+        { "name": "Fasting Salt", "prices": {"100g": "R15.95"}, "soldOut": false },
+        { "name": "Fish Spice", "prices": {"100g": "R23.95"}, "soldOut": false },
+        { "name": "Fennel Seeds", "prices": {"100g": "R30.95"}, "soldOut": false },
+        { "name": "Garlic Powder", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Ginger Powder", "prices": {"100g": "R30.95"}, "soldOut": false },
+        { "name": "Green Elachi", "prices": {"25g": "R41.95"}, "soldOut": false },
+        { "name": "Green Elachi Powder", "prices": {"25g": "R41.95"}, "soldOut": false },
+        { "name": "Garlic & Herb", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Jeera Seeds", "prices": {"100g": "R32.95"}, "soldOut": false },
+        { "name": "Kalonji Seeds", "prices": {"100g": "R30.95"}, "soldOut": false },
+        { "name": "Kasuri Methi", "prices": {"50g": "R22.95"}, "soldOut": false },
+        { "name": "Kentucky Spice", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Lemon & Herbs", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Lemon Pepper", "prices": {"100g": "R28.95"}, "soldOut": false },
+        { "name": "Linseed", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Mixed Herbs", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Methi Seeds", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Mustard Seed", "prices": {"100g": "R22.95"}, "soldOut": false },
+        { "name": "Mint", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Moringa Powder", "prices": {"100g": "R41.95"}, "soldOut": false },
+        { "name": "Moroccan Magic Seasoning", "prices": {"100g": "R28.95"}, "soldOut": false },
+        { "name": "Neem Powder", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Nutmeg Powder", "prices": {"50g": "R35.95"}, "soldOut": false },
+        { "name": "Origanum", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Onion Powder", "prices": {"100g": "R28.95"}, "soldOut": false },
+        { "name": "Paprika", "prices": {"100g": "R28.95"}, "soldOut": false },
+        { "name": "Parsley", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Peri-Peri", "prices": {"100g": "R31.95"}, "soldOut": false },
+        { "name": "Potjiekos", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Rosemary", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "Star Aniseed", "prices": {"25g": "R25.95"}, "soldOut": false },
+        { "name": "Sesame Seeds", "prices": {"100g": "R31.95"}, "soldOut": false },
+        { "name": "Special Pepper (Lamb)", "prices": {"100g": "R35.95"}, "soldOut": false },
+        { "name": "Steak & Chops", "prices": {"100g": "R25.95"}, "soldOut": false },
+        { "name": "Thyme", "prices": {"25g": "R22.95"}, "soldOut": false },
+        { "name": "White Pepper Powder", "prices": {"50g": "R32.95"}, "soldOut": false },
+        { "name": "Whole Nutmeg", "prices": {"25g": "R31.95"}, "soldOut": false },
+        { "name": "Whole Biryani Mix", "prices": {"100g": "R41.95"}, "soldOut": false }
+      ]
+    }
   ],
 
   "logo": ""

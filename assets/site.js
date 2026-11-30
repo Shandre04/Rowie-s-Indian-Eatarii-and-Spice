@@ -20,7 +20,6 @@
   const MSG_GENERAL = "Hi Rowie's, I'd like to place an order.";
 
   const WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3 1 2.6 1.1 2.8.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg>';
-  const CHILLI = (on) => `<svg viewBox="0 0 24 24" class="${on ? "on" : "off"}" aria-hidden="true"><path fill="currentColor" d="M18.6 6.2c-1.3-.4-2.4.4-3 1.6-1.3 2.6-3.6 5.9-7.7 7.9-1.9.9-3.8 1.3-5.3 1.4-.6 0-.8.8-.2 1.1 2.6 1.4 6.6 1.6 10.3-.3 4.4-2.3 6.6-6.4 7.2-8.6.4-1.4-.1-2.7-1.3-3.1Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M18.3 6.3c.3-1.6 1.3-2.7 2.9-3"/></svg>`;
 
   /* ---------- time in Cape Town ---------- */
   function nowInSA() {
@@ -81,10 +80,11 @@
         { name: "Durban-style mutton and potato curry with extra-thick gravy (preview)", description: "Very long description to test wrapping. Lamb on the bone, potato, basmati rice or roti, sambals and salad, made fresh in the shop every morning. (preview)", price: "R1 250", signature: true, soldOut: false },
         { name: "Lamb curry (preview)", description: "Sold-out state.", price: "R95", signature: true, soldOut: true },
       ] }];
-      c.spices = [
-        { name: "Kashmiri chilli powder extra-fine super-long-name (preview)", description: "Long description to test the jar label. Bright red, gentle heat, good colour. (preview)", heat: 5, goodFor: "Curries, marinades, braai rubs, roast potatoes and pretty much everything else (preview)", size: "500 g", price: "R1 250", soldOut: false },
-        { name: "Sold-out spice (preview)", description: "", heat: 2, goodFor: "", size: "", price: "", soldOut: true },
-      ];
+      c.spices = [{ group: "Speserye met 'n baie lang groepnaam (preview)", note: "Long note to test wrapping under the group name. (preview)", items: [
+        { name: "Kashmiri chilli powder extra-fine super-long-name (preview)", prices: { "100g": "R32.95", "250g": "R79.95", "500g": "R1 249.95" }, soldOut: false },
+        { name: "Sold-out spice (preview)", prices: { "100g": "R22.95" }, soldOut: true },
+        { name: "No price yet (preview)", prices: {}, soldOut: false },
+      ] }];
     }
     if (p === "nodata") return null;
     return c;
@@ -226,41 +226,38 @@
     host.innerHTML = c.menu.map((g) => `
       <div class="menu-group">
         <h3>${has(g.group) ? esc(g.group) : ph("Group name")}</h3>
+        ${has(g.note) ? `<p class="menu-group__note">${esc(g.note)}</p>` : ""}
         <ul class="menu-list">${(g.items || []).map(dishRow).join("")}</ul>
       </div>`).join("");
   }
 
-  function heatMeter(n) {
-    const v = Math.max(0, Math.min(5, Number(n) || 0));
-    return `<span class="heat" role="img" aria-label="Heat ${v} out of 5">${[1, 2, 3, 4, 5].map((i) => CHILLI(i <= v)).join("")}</span>`;
+  // spices are a price list: one packet card per group, one row per spice, one line per pack size
+  function spiceRow(s) {
+    const sold = !!s.soldOut;
+    const sizes = Object.entries(s.prices || {});
+    const prices = sizes.length
+      ? sizes.map(([size, price]) => `<span class="pl__size"><small>${esc(size)}</small> ${esc(price)}</span>`).join("")
+      : `<span class="pl__size"><small>Price on WhatsApp</small></span>`;
+    const name = sold
+      ? `<span class="pl__name">${esc(s.name)}<span class="sr-only"> (sold out)</span></span>`
+      : `<a class="pl__name" href="${wa(`Hi Rowie's, I'd like to order the ${s.name}.`)}" target="_blank" rel="noopener">${esc(s.name)}</a>`;
+    return `<li class="pl__row" data-soldout="${sold}">${name}<span class="pl__prices">${prices}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</li>`;
   }
 
   function renderSpices(c) {
     const host = $("[data-spices]");
     if (!host) return;
-    const list = c?.spices || [];
-    if (!list.length) {
+    const groups = (c?.spices || []).filter((g) => g.items?.length);
+    if (!groups.length) {
       host.innerHTML = `<p class="notice">The shelf list isn't up yet. Message us on WhatsApp to ask what's in stock.</p>`;
       return;
     }
-    host.innerHTML = `<ul class="jars">${list.map((s) => {
-      if (!has(s.name)) {
-        return `<li class="jar jar--empty"><p class="jar__name">${ph("Spice name")}</p><p class="jar__desc">${ph(s.placeholder || "Name, size, price and heat, from Rowie")}</p></li>`;
-      }
-      const sold = !!s.soldOut;
-      return `<li class="jar" data-soldout="${sold}">
-        <h3 class="jar__name">${esc(s.name)}${sold ? '<span class="sr-only"> (sold out)</span>' : ""}</h3>
-        ${has(s.description) ? `<p class="jar__desc">${esc(s.description)}</p>` : ""}
-        <dl class="jar__meta">
-          <dt>Heat</dt><dd>${heatMeter(s.heat)}</dd>
-          ${has(s.goodFor) ? `<dt>Good for</dt><dd>${esc(s.goodFor)}</dd>` : ""}
-          ${has(s.size) ? `<dt>Size</dt><dd>${esc(s.size)}</dd>` : ""}
-          <dt>Price</dt><dd>${has(s.price) ? esc(s.price) : "Price on WhatsApp"}</dd>
-        </dl>
-        ${sold ? `<p class="jar__foot"><span class="tag">Sold out</span></p>`
-          : `<a class="btn" href="${wa(`Hi Rowie's, I'd like to ask about the ${s.name}.`)}" target="_blank" rel="noopener" aria-label="Ask about ${esc(s.name)} on WhatsApp">${WA_ICON}Ask about this spice</a>`}
-      </li>`;
-    }).join("")}</ul>`;
+    host.innerHTML = `<div class="jars pl">${groups.map((g) => `
+      <section class="jar pl__group${g.items.length > 24 ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}">
+        <h3 class="jar__name">${esc(g.group)}</h3>
+        ${has(g.note) ? `<p class="jar__desc">${esc(g.note)}</p>` : ""}
+        <ul class="pl__list">${g.items.map(spiceRow).join("")}</ul>
+      </section>`).join("")}</div>`;
   }
 
   function renderLogo(c) {

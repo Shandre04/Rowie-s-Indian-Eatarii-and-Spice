@@ -67,12 +67,17 @@ Each group (Curries, Biryani, Rotis and sides) has a list of items:
 
 ## 5. Spices
 
+Spices sit in groups (Masala, MSW ready mixes, Falooda mix, Spices, herbs and seeds), the same as the printed price list. Each spice is one line:
+
 ```json
-{ "name": "Kashmiri chilli powder", "description": "Bright red, gentle heat.", "heat": 2, "goodFor": "Curries and marinades", "size": "100 g", "price": "R35", "soldOut": false }
+{ "name": "Kashmiri Mix Masala", "prices": {"100g": "R32.95", "250g": "R79.95", "500g": "R149.95"}, "soldOut": false }
 ```
 
-- **heat:** a number from 0 (no heat) to 5 (very hot). The site draws that many red chillies.
-- Every spice gets an "Ask about this spice" button that opens WhatsApp with the spice name already typed.
+- **prices:** one entry per pack size. For a single size, write just one, like `{"100g": "R32.95"}`.
+- Tapping a spice's name opens WhatsApp with the spice name already typed.
+- A group's `"note"` shows under its name. Leave it as `""` for none.
+
+Each menu group can also have a `"note"`, for example `"All curries come with basmati rice or roti, plus a side salad."`
 
 ## 6. Logo
 
