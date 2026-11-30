@@ -688,3 +688,18 @@ section { position: relative; }
 .packets { container-type: inline-size; }
 .packets .hc, .packets .hc[data-i] { --w: min(128px, 21.5cqw); }
 @media (max-width: 759px) { .packets { height: 190px; } }
+
+/* ---------- logo lockup: "Rowie" + chilli apostrophe + "s", sub-line centred under (brand kit, Shop Sign) ---------- */
+.brand__lock { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.brand__name {
+  display: flex; align-items: flex-start; white-space: nowrap; font-size: 2.9rem; letter-spacing: -.04em; line-height: .9;
+}
+.brand__chilli {
+  flex: none; width: .2em; height: .57em; margin: -.05em .03em 0 .05em; transform: rotate(14deg);
+}
+.brand__sub { margin-top: 0; padding-left: .3em; font-size: .55rem; letter-spacing: .26em; opacity: 1; }
+/* phones: the sub-line would be unreadably small, so it drops (logo rule: below ~100px drop the sub-line) */
+@media (max-width: 759px) {
+  .brand__name { font-size: 2.1rem; }
+  .brand__sub { display: none; }
+}
