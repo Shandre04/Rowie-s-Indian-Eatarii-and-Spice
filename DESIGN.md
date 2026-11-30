@@ -42,3 +42,9 @@ One page-load rise on the hero text (the order button never waits), a swing-in f
 - No photos until the owner's own arrive (see PHOTO-SHOT-LIST.md). No stock images, no landmarks, no mandalas, no neon, no gradients-as-decoration.
 - No halaal claim: Rowie is not halaal-certified (confirmed 2026-11-30). No vegetarian tags.
 - Show only "4.5 stars from 10 reviews". No review quotes without permission, and no rating in the structured data.
+
+## Order basket (added 2026-11-30)
+
+- Dishes get an outlined turmeric "Add" pill on the menu board; spice prices are paper chips you tap to add that pack size. Chosen items fill in (turmeric on the board, chilli on paper) and show a quantity.
+- A turmeric "Your order" bar (full width on phones, a pill bottom-right on desktop) opens the order as a kitchen docket, the same object as today's special.
+- The docket sends one pre-typed WhatsApp message. No checkout, no payment, no account: Rowie confirms on WhatsApp. The basket is saved in the browser across pages.

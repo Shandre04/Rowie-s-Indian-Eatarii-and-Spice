@@ -730,7 +730,7 @@ a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px
 .pl__size small { font-family: var(--body); font-weight: 600; color: var(--cumin-soft); font-size: .85rem; margin-right: 6px; }
 .pl__ask { font-weight: 600; font-size: .88rem; color: var(--cumin-soft); }
 /* table groups: one price column per pack size, under a header row */
-.pl--table .pl__prices { display: grid; grid-template-columns: repeat(var(--cols), 5.6em); justify-items: end; }
+.pl--table .pl__prices { display: grid; grid-template-columns: repeat(var(--cols), 6.6em); justify-items: end; align-items: center; }
 .pl__head { padding: 0 0 6px; border-bottom: 2px solid var(--cumin); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cumin-soft); }
 .pl__head .pl__prices { font-weight: 700; }
 .pl__cell--none { color: rgba(58,36,22,.3); font-weight: 400; }
@@ -750,3 +750,121 @@ a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px
   .pl--table .pl__z { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: var(--body); font-weight: 600; color: var(--cumin-soft); font-size: .85rem; margin-right: 2px; }
 }
 .pl--table .pl__ask { grid-column: 1 / -1; }
+
+/* ================= order basket: pick, then send one WhatsApp message ================= */
+/* add buttons on the dark menu board */
+.dish__desc { grid-column: 1; grid-row: 2; }
+.add {
+  grid-column: 2; grid-row: 2; justify-self: end; align-self: start;
+  display: inline-flex; align-items: center; gap: .4em; min-height: 40px; padding: .35em .95em .35em .75em;
+  border: 2px solid var(--turmeric-soft); border-radius: 999px; background: transparent; color: var(--turmeric-soft);
+  font: 700 .95rem/1 var(--body); cursor: pointer; touch-action: manipulation;
+  transition: background-color 160ms, color 160ms, transform 140ms var(--ease-out);
+}
+.add svg { width: 14px; height: 14px; }
+.add:active { transform: scale(.95); }
+.add[data-qty]:not([data-qty="0"]) { background: var(--turmeric); border-color: var(--turmeric); color: var(--cumin); }
+.add__qty:empty { display: none; }
+@media (hover: hover) and (pointer: fine) { .add:hover { background: rgba(244,205,114,.14); } .add[data-qty]:not([data-qty="0"]):hover { background: #F3B53A; } }
+.add:focus-visible, .pl__buy:focus-visible, .basket__open:focus-visible, .ol__step button:focus-visible, .sheet__close:focus-visible, .sheet__clear:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+
+/* spice prices are tappable chips on the paper packets */
+.pl__buy {
+  display: inline-flex; align-items: baseline; justify-content: flex-end; gap: .3em; min-height: 34px; padding: .3em .7em;
+  border: 1.5px solid rgba(58,36,22,.28); border-radius: 999px; background: var(--paper); color: var(--cumin);
+  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  transition: background-color 160ms, border-color 160ms, color 160ms, transform 140ms var(--ease-out);
+}
+.pl__buy:active { transform: scale(.95); }
+.pl__buy[data-qty]:not([data-qty="0"]) { background: var(--chilli); border-color: var(--chilli); color: var(--cream); }
+.pl__buy[data-qty]:not([data-qty="0"]) small { color: var(--turmeric-soft); }
+.pl__buy .add__qty { font-size: .8rem; }
+@media (hover: hover) and (pointer: fine) { .pl__buy:hover { border-color: var(--chilli); color: var(--chilli); } .pl__buy[data-qty]:not([data-qty="0"]):hover { background: var(--chilli-deep); color: var(--cream); } }
+.pl__prices { gap: 6px; }
+
+/* the order bar: full width on phones (replaces the plain order bar), a pill bottom-right on wider screens */
+.basket {
+  position: fixed; z-index: 45; left: 0; right: 0; bottom: 0;
+  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(142, 26, 20, .97); box-shadow: 0 -8px 24px -12px rgba(58,36,22,.6);
+  transform: translateY(120%); transition: transform 280ms var(--ease-out);
+}
+.basket[data-show="true"] { transform: translateY(0); }
+.basket__open {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px 8px 10px;
+  border: 0; border-radius: 999px; background: var(--turmeric); color: var(--cumin); cursor: pointer;
+  font: 700 1.05rem/1.1 var(--body); text-align: left; touch-action: manipulation;
+  box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 8px 18px -10px rgba(58,36,22,.6);
+}
+.basket__count {
+  min-width: 40px; height: 40px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--cumin); color: var(--cream); font-family: var(--display); font-weight: 800; font-size: 1.1rem;
+}
+.basket__label { flex: 1; }
+.basket__total { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.basket__go { font-size: .9rem; padding-left: 12px; border-left: 2px solid rgba(58,36,22,.25); }
+.basket.is-bump .basket__count { animation: basket-bump 360ms var(--ease-out); }
+@keyframes basket-bump { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
+body[data-basket="full"] .orderbar { display: none; }
+body[data-basket="full"] { padding-bottom: 96px; }
+@media (max-width: 420px) { .basket__go { display: none; } }
+@media (min-width: 760px) {
+  .basket { left: auto; right: var(--gutter); bottom: 20px; padding: 0; background: none; box-shadow: none; }
+  .basket__open { width: auto; min-width: 380px; }
+  body[data-basket="full"] { padding-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .basket { transition: none; } .basket.is-bump .basket__count { animation: none; } }
+
+/* the order sheet is a kitchen docket, like today's special */
+.sheet {
+  padding: 18px 12px; border: 0; background: transparent; color: var(--cumin);
+  width: min(600px, 100%); max-width: 100%; max-height: 100dvh; overflow: auto; overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgba(46, 28, 18, .6); }
+.sheet__docket { rotate: -.5deg; max-width: none; padding-bottom: 26px; }
+.sheet[open] .sheet__docket { animation: sheet-in 340ms var(--ease-out); }
+@keyframes sheet-in { from { transform: translateY(28px); } }
+@media (prefers-reduced-motion: reduce) { .sheet[open] .sheet__docket { animation: none; } }
+@media (max-width: 600px) {
+  .sheet { margin: auto 0 0; width: 100%; padding: 12px 0 0; max-height: 94dvh; }
+  .sheet__docket { rotate: 0deg; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+}
+.sheet .docket__top { align-items: center; }
+.sheet__close { border: 0; background: none; color: var(--chilli); font: 700 .85rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; padding: 10px 4px; cursor: pointer; }
+.sheet__h { font-family: var(--hand); font-weight: 700; font-size: clamp(2.2rem, 7vw, 2.9rem); line-height: 1.05; color: var(--chilli); margin: 14px 0 4px; letter-spacing: 0; }
+.ol__h { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cumin-soft); margin: 18px 0 2px; font-family: var(--body); }
+.ol { list-style: none; margin: 0; padding: 0; }
+.ol__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.4em; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.ol__name { font-weight: 700; overflow-wrap: anywhere; }
+.ol__name small { font-weight: 600; color: var(--cumin-soft); }
+.ol__side select { margin-top: 4px; font: 600 .95rem var(--body); color: var(--cumin); background: var(--cream); border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+.ol__step { display: inline-flex; align-items: center; gap: 4px; }
+.ol__step button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--cumin); background: var(--paper); color: var(--cumin); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+.ol__step button svg { width: 14px; height: 14px; }
+.ol__step button:active { transform: scale(.92); }
+.ol__step output { min-width: 1.8em; text-align: center; font-family: var(--display); font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ol__price { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ol__total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 10px; border-top: 2px solid var(--cumin); font-family: var(--display); font-weight: 800; font-size: 1.5rem; }
+.ol__total span:last-child { font-variant-numeric: tabular-nums; }
+.sheet__how { border: 0; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; }
+.sheet__how legend, .sheet__field > span { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.sheet__how label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.sheet__how input { accent-color: var(--chilli); width: 20px; height: 20px; margin: 0; }
+.sheet__field { display: grid; gap: 4px; margin-top: 14px; }
+.sheet__field[hidden] { display: none; }
+.sheet__field i { font-style: normal; font-weight: 400; color: var(--cumin-soft); font-size: .9rem; }
+.sheet__field input, .sheet__field textarea {
+  width: 100%; font: 400 16px/1.4 var(--body); color: var(--cumin); background: rgba(255,255,255,.55);
+  border: 1.5px solid rgba(58,36,22,.3); border-radius: 10px; padding: 10px 12px; min-height: 46px; resize: vertical;
+}
+.sheet__field input:focus-visible, .sheet__field textarea:focus-visible, .ol__side select:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 1px; border-color: var(--cumin); }
+.sheet__pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.sheet__send { width: 100%; margin-top: 22px; }
+.sheet__fine { margin-top: 10px; font-size: .92rem; color: var(--cumin-soft); }
+.sheet__clear { margin-top: 10px; border: 0; background: none; padding: 8px 0; color: var(--chilli); font: 700 .95rem var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sheet__empty { margin-top: 12px; font-size: 1.05rem; }
+.sheet__empty a { color: var(--chilli); font-weight: 700; }
+@media (max-width: 480px) { .ol__row { grid-template-columns: auto minmax(0, 1fr); } .ol__what { grid-column: 1 / -1; } }
+@media (max-width: 360px) { .sheet__pair { grid-template-columns: 1fr; } }
+.sheet__docket::after { display: none; }
+.sheet__send { position: sticky; bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 3; box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 10px 22px -8px rgba(58,36,22,.55); }

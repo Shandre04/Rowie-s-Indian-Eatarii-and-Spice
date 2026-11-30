@@ -195,7 +195,12 @@
     return new Intl.DateTimeFormat("en-ZA", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(d);
   }
 
-  function dishRow(item) {
+  // an "Add to order" button for anything that can go in the basket
+  const addBtn = (kind, name, size, price, group, label, cls = "add") =>
+    `<button type="button" class="${cls}" data-add data-k="${kind}" data-n="${esc(name)}" data-s="${esc(size)}" data-p="${esc(price)}" data-g="${esc(group)}" aria-label="Add ${esc(name)}${size ? " " + esc(size) : ""} to your order">${label}<span class="add__qty" aria-hidden="true"></span></button>`;
+  const PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+  function dishRow(item, group = "") {
     const name = has(item.name) ? esc(item.name) : ph(item.placeholder || "Dish name");
     const priceHtml = has(item.price)
       ? `<span class="dish__price">${esc(item.price)}</span>`
@@ -208,6 +213,7 @@
       <span class="dish__name"><span>${name}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</span>
       ${priceHtml}
       ${desc ? `<p class="dish__desc">${desc}</p>` : ""}
+      ${has(item.name) && !sold ? addBtn("food", item.name, "", item.price || "", group, `${PLUS}Add`) : ""}
     </li>`;
   }
 
@@ -219,15 +225,15 @@
       return;
     }
     if (signatureOnly) {
-      const items = c.menu.flatMap((g) => g.items.filter((i) => i.signature && has(i.name)));
-      host.innerHTML = `<ul class="menu-list">${items.map(dishRow).join("")}</ul>`;
+      const items = c.menu.flatMap((g) => g.items.filter((i) => i.signature && has(i.name)).map((i) => [i, g.group]));
+      host.innerHTML = `<ul class="menu-list">${items.map(([i, g]) => dishRow(i, g)).join("")}</ul>`;
       return;
     }
     host.innerHTML = c.menu.map((g) => `
       <div class="menu-group">
         <h3>${has(g.group) ? esc(g.group) : ph("Group name")}</h3>
         ${has(g.note) ? `<p class="menu-group__note">${esc(g.note)}</p>` : ""}
-        <ul class="menu-list">${(g.items || []).map(dishRow).join("")}</ul>
+        <ul class="menu-list">${(g.items || []).map((i) => dishRow(i, g.group)).join("")}</ul>
       </div>`).join("");
   }
 
@@ -245,7 +251,7 @@
     return { mode: "inline", sizes };
   }
 
-  function spiceRow(s, { mode, sizes }) {
+  function spiceRow(s, { mode, sizes }, group) {
     const sold = !!s.soldOut;
     const p = s.prices || {};
     const own = Object.entries(p);
@@ -254,16 +260,15 @@
       prices = NO_PRICE;
     } else if (mode === "table") {
       prices = sizes.map((z) => has(p[z])
-        ? `<span class="pl__cell"><small class="pl__z">${esc(z)} </small>${esc(p[z])}</span>`
+        ? (sold ? `<span class="pl__cell"><small class="pl__z">${esc(z)} </small>${esc(p[z])}</span>`
+          : addBtn("spice", s.name, z, p[z], group, `<small class="pl__z">${esc(z)} </small>${esc(p[z])}`, "pl__cell pl__buy"))
         : `<span class="pl__cell pl__cell--none" aria-hidden="true">–</span>`).join("");
     } else if (mode === "single") {
-      prices = own.map(([, price]) => `<span class="pl__size">${esc(price)}</span>`).join("");
+      prices = own.map(([size, price]) => sold ? `<span class="pl__size">${esc(price)}</span>` : addBtn("spice", s.name, size, price, group, esc(price), "pl__size pl__buy")).join("");
     } else {
-      prices = own.map(([size, price]) => `<span class="pl__size"><small>${esc(size)}</small> ${esc(price)}</span>`).join("");
+      prices = own.map(([size, price]) => { const inner = `<small>${esc(size)}</small> ${esc(price)}`; return sold ? `<span class="pl__size">${inner}</span>` : addBtn("spice", s.name, size, price, group, inner, "pl__size pl__buy"); }).join("");
     }
-    const name = sold
-      ? `<span class="pl__name">${esc(s.name)}<span class="sr-only"> (sold out)</span></span>`
-      : `<a class="pl__name" href="${wa(`Hi Rowie's, I'd like to order the ${s.name}.`)}" target="_blank" rel="noopener">${esc(s.name)}</a>`;
+    const name = `<span class="pl__name">${esc(s.name)}${sold ? '<span class="sr-only"> (sold out)</span>' : ""}</span>`;
     return `<li class="pl__row" data-soldout="${sold}">${name}<span class="pl__prices">${prices}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</li>`;
   }
 
@@ -278,7 +283,7 @@
       <section class="jar pl__group pl--${lay.mode}${wide ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}" style="--cols:${lay.sizes.length}">
         <h3 class="jar__name">${esc(g.group)}</h3>
         ${sub ? `<p class="jar__desc">${sub}</p>` : ""}
-        <ul class="pl__list">${head}${g.items.map((s) => spiceRow(s, lay)).join("")}</ul>
+        <ul class="pl__list">${head}${g.items.map((s) => spiceRow(s, lay, g.group)).join("")}</ul>
       </section>`;
   }
 
@@ -331,6 +336,169 @@
     s.type = "application/ld+json";
     s.textContent = JSON.stringify(data);
     document.head.appendChild(s);
+  }
+
+  /* ---------- order basket: pick food and spices, then send it all as one WhatsApp message ----------
+     No checkout and no payment here: the basket only writes the message. Rowie confirms on WhatsApp. */
+  const BASKET_KEY = "rowies-order-v1";
+  const money = (txt) => { const n = parseFloat(String(txt || "").replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : null; };
+  const rand = (n) => "R" + (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const isCurry = (g) => /curr/i.test(g || "");
+
+  function basket() {
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem(BASKET_KEY)) || []; } catch (e) { items = []; }
+    if (!Array.isArray(items)) items = [];
+    const form = { how: "collect", address: "", time: "", name: "", note: "" };
+    const save = () => { try { localStorage.setItem(BASKET_KEY, JSON.stringify(items)); } catch (e) { /* private mode: basket lives for this page only */ } };
+    const keyOf = (i) => `${i.k}|${i.n}|${i.s}`;
+    const count = () => items.reduce((a, i) => a + i.q, 0);
+    const total = () => items.reduce((a, i) => a + (money(i.p) ?? 0) * i.q, 0);
+    const unpriced = () => items.some((i) => money(i.p) === null);
+
+    // ---- the bar and the docket sheet, added once per page ----
+    document.body.insertAdjacentHTML("beforeend", `
+      <div class="basket" data-show="false">
+        <button type="button" class="basket__open" data-basket-open aria-haspopup="dialog">
+          <span class="basket__count" data-basket-count>0</span>
+          <span class="basket__label">Your order</span>
+          <span class="basket__total" data-basket-total></span>
+          <span class="basket__go">View and send</span>
+        </button>
+      </div>
+      <dialog class="sheet" aria-labelledby="sheet-h">
+        <div class="docket sheet__docket">
+          <div class="docket__top"><span>Rowie's · order</span><button type="button" class="sheet__close" data-basket-close aria-label="Close your order">Close</button></div>
+          <h2 class="sheet__h" id="sheet-h">Your order</h2>
+          <div data-basket-body></div>
+        </div>
+      </dialog>
+      <p class="sr-only" role="status" data-basket-live></p>`);
+    const bar = $(".basket"), sheet = $(".sheet"), body = $("[data-basket-body]"), live = $("[data-basket-live]");
+
+    function message() {
+      const line = (i) => {
+        const each = money(i.p);
+        const side = isCurry(i.g) ? `, with ${i.side === "roti" ? "2 roti" : "basmati rice"}` : "";
+        return `${i.q} × ${i.n}${i.s ? ` (${i.s})` : ""}${side}${each !== null ? ` · ${rand(each * i.q)}` : ""}`;
+      };
+      const food = items.filter((i) => i.k === "food"), spice = items.filter((i) => i.k === "spice");
+      const how = { collect: "I'll collect it at the shop", uber: "An Uber will collect it", deliver: `Please deliver to: ${form.address.trim() || "(address to follow)"}` }[form.how];
+      return [
+        "Hi Rowie's, I'd like to order:",
+        food.length ? `\nFood\n${food.map(line).join("\n")}` : "",
+        spice.length ? `\nSpices\n${spice.map(line).join("\n")}` : "",
+        `\nTotal: ${rand(total())}${unpriced() ? " plus items still to price" : ""}`,
+        how,
+        form.time ? `Time: around ${form.time}` : "",
+        form.name.trim() ? `Name: ${form.name.trim()}` : "",
+        form.note.trim() ? `Note: ${form.note.trim()}` : "",
+      ].filter(Boolean).join("\n");
+    }
+
+    function renderBody() {
+      if (!items.length) {
+        body.innerHTML = `<p class="sheet__empty">Nothing in your order yet. Add dishes from the <a href="menu.html">menu</a> or spices from the <a href="spices.html">spice shelf</a>.</p>`;
+        return;
+      }
+      const row = (i, ix) => `
+        <li class="ol__row">
+          <div class="ol__what">
+            <span class="ol__name">${esc(i.n)}${i.s ? ` <small>${esc(i.s)}</small>` : ""}</span>
+            ${isCurry(i.g) ? `<label class="ol__side"><span class="sr-only">Served with</span><select data-side="${ix}">
+              <option value="rice"${i.side !== "roti" ? " selected" : ""}>with basmati rice</option>
+              <option value="roti"${i.side === "roti" ? " selected" : ""}>with 2 roti</option></select></label>` : ""}
+          </div>
+          <div class="ol__step" role="group" aria-label="How many ${esc(i.n)}">
+            <button type="button" data-dec="${ix}" aria-label="One less ${esc(i.n)}">${MINUS}</button>
+            <output aria-live="polite">${i.q}</output>
+            <button type="button" data-inc="${ix}" aria-label="One more ${esc(i.n)}">${PLUS}</button>
+          </div>
+          <span class="ol__price">${money(i.p) !== null ? rand(money(i.p) * i.q) : "Ask"}</span>
+        </li>`;
+      const group = (k, title) => {
+        const list = items.map((i, ix) => [i, ix]).filter(([i]) => i.k === k);
+        return list.length ? `<h3 class="ol__h">${title}</h3><ul class="ol">${list.map(([i, ix]) => row(i, ix)).join("")}</ul>` : "";
+      };
+      body.innerHTML = `
+        ${group("food", "Food")}${group("spice", "Spices")}
+        <p class="ol__total"><span>Total</span><span data-sheet-total>${rand(total())}</span></p>
+        ${unpriced() ? `<p class="sheet__fine">Some items have no price on the site yet. Rowie will tell you on WhatsApp.</p>` : ""}
+        <fieldset class="sheet__how">
+          <legend>How will you get it?</legend>
+          <label><input type="radio" name="how" value="collect"${form.how === "collect" ? " checked" : ""}> I'll collect it at the shop</label>
+          <label><input type="radio" name="how" value="uber"${form.how === "uber" ? " checked" : ""}> An Uber will collect it</label>
+          <label><input type="radio" name="how" value="deliver"${form.how === "deliver" ? " checked" : ""}> Deliver it (Plumstead and nearby)</label>
+        </fieldset>
+        <label class="sheet__field" data-address${form.how === "deliver" ? "" : " hidden"}><span>Delivery address</span><textarea name="address" rows="2" autocomplete="street-address">${esc(form.address)}</textarea></label>
+        <div class="sheet__pair">
+          <label class="sheet__field"><span>Your name <i>optional</i></span><input name="name" autocomplete="given-name" value="${esc(form.name)}"></label>
+          <label class="sheet__field"><span>Time <i>optional</i></span><input name="time" type="time" value="${esc(form.time)}"></label>
+        </div>
+        <label class="sheet__field"><span>Note <i>optional</i></span><textarea name="note" rows="2">${esc(form.note)}</textarea></label>
+        <a class="btn btn--order sheet__send" data-basket-send target="_blank" rel="noopener">${WA_ICON}Send order on WhatsApp</a>
+        <p class="sheet__fine">This opens WhatsApp with your order typed out. Nothing is paid here: Rowie confirms your order and the total on WhatsApp. Meals are ready from 12:30.</p>
+        <button type="button" class="sheet__clear" data-basket-clear>Clear order</button>`;
+      syncSend();
+    }
+
+    const syncSend = () => { const a = $("[data-basket-send]"); if (a) a.href = wa(message()); };
+
+    function sync() {
+      const n = count();
+      bar.dataset.show = String(n > 0);
+      bar.inert = n === 0;
+      document.body.dataset.basket = n > 0 ? "full" : "empty";
+      $("[data-basket-count]").textContent = n;
+      $("[data-basket-total]").textContent = rand(total()) + (unpriced() ? "+" : "");
+      $$("[data-add]").forEach((b) => {
+        const q = items.filter((i) => i.k === b.dataset.k && i.n === b.dataset.n && i.s === b.dataset.s).reduce((a, i) => a + i.q, 0);
+        b.dataset.qty = q;
+        $(".add__qty", b).textContent = q ? `×${q}` : "";
+      });
+    }
+
+    function add(b) {
+      const it = { k: b.dataset.k, n: b.dataset.n, s: b.dataset.s, p: b.dataset.p, g: b.dataset.g, q: 1 };
+      const found = items.find((i) => keyOf(i) === keyOf(it));
+      if (found) found.q += 1; else items.push(it);
+      save(); sync();
+      live.textContent = `Added ${it.n}${it.s ? " " + it.s : ""}. ${count()} in your order.`;
+      bar.classList.remove("is-bump"); void bar.offsetWidth; bar.classList.add("is-bump");
+    }
+
+    function change(ix, d) {
+      const i = items[ix]; if (!i) return;
+      i.q += d;
+      if (i.q <= 0) items.splice(ix, 1);
+      save(); sync(); renderBody();
+    }
+
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-add],[data-basket-open],[data-basket-close],[data-inc],[data-dec],[data-basket-clear]");
+      if (!t) {
+        if (e.target === sheet) sheet.close();   // a tap on the backdrop closes
+        return;
+      }
+      if (t.matches("[data-add]")) add(t);
+      else if (t.matches("[data-basket-open]")) { renderBody(); sheet.showModal(); }
+      else if (t.matches("[data-basket-close]")) sheet.close();
+      else if (t.matches("[data-inc]")) change(+t.dataset.inc, 1);
+      else if (t.matches("[data-dec]")) change(+t.dataset.dec, -1);
+      else if (t.matches("[data-basket-clear]")) { items = []; save(); sync(); renderBody(); }
+    });
+    body.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.matches("[data-side]")) { items[+el.dataset.side].side = el.value; save(); }
+      else if (el.name && el.name in form) form[el.name] = el.value;
+      if (el.name === "how") $("[data-address]").hidden = el.value !== "deliver";
+      syncSend();
+    });
+    // another tab changed the basket
+    addEventListener("storage", (e) => { if (e.key === BASKET_KEY) { try { items = JSON.parse(e.newValue) || []; } catch (x) { items = []; } sync(); if (sheet.open) renderBody(); } });
+
+    return { sync };
   }
 
   /* ---------- sticky order bar: shows once the main button scrolls away, hides over the footer ---------- */
@@ -578,6 +746,7 @@
     renderMenu(c, { signatureOnly: true });
     renderMenu(c, { signatureOnly: false });
     renderSpices(c);
+    basket().sync();
     injectJsonLd(c);
     setInterval(() => renderStatus(c), 60000);
   }
