@@ -119,6 +119,23 @@
     el.innerHTML = `<table class="hours"><caption>Opening hours</caption><tbody>${rows}</tbody></table><p class="hours__note">${note}</p>`;
   }
 
+  function renderFootHours(c) {
+    const el = $("[data-foot-hours]");
+    if (!el) return;
+    if (!c?.hours) { el.innerHTML = `<p>Message us on WhatsApp to check.</p>`; return; }
+    const today = nowInSA().day;
+    const order = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    const rows = order.map((d) => {
+      const r = parseRange(c.hours[d]);
+      return `<tr data-today="${d === today}"><th scope="row">${DAY_LABEL[d]}</th><td>${r ? `${r.open} – ${r.close}` : "Closed"}</td></tr>`;
+    }).join("");
+    const note = [
+      c.hours.confirmed ? "" : ph("HOURS: to be confirmed with Rowie"),
+      has(c.hours.note) ? esc(c.hours.note) : "",
+    ].filter(Boolean).join(" ");
+    el.innerHTML = `<table class="foot__hours"><caption class="sr-only">Opening hours</caption><tbody>${rows}</tbody></table>${note ? `<p class="foot__hoursnote">${note}</p>` : ""}`;
+  }
+
   function renderSpecial(c) {
     const host = $("[data-special]");
     if (!host) return;
@@ -514,6 +531,7 @@
     renderLogo(c);
     renderStatus(c);
     renderHours(c);
+    renderFootHours(c);
     renderSpecial(c);
     renderMenu(c, { signatureOnly: true });
     renderMenu(c, { signatureOnly: false });

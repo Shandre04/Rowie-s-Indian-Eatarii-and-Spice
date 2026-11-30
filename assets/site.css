@@ -462,7 +462,7 @@ section { position: relative; }
 /* ---------- footer ---------- */
 .foot { background: var(--chilli-deep); color: var(--cream); padding-block: 0 calc(36px + var(--bar-h)); }
 .foot__edge { display: block; width: 100%; height: 18px; color: var(--cream); rotate: 180deg; margin-bottom: 40px; }
-.foot__grid { display: grid; gap: 28px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.foot__grid { display: grid; gap: 28px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
 .foot h2 { font-size: 1.15rem; letter-spacing: 0; margin-bottom: 8px; font-weight: 800; }
 .foot p, .foot li { font-size: 1rem; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -703,3 +703,10 @@ section { position: relative; }
   .brand__name { font-size: 2.1rem; }
   .brand__sub { display: none; }
 }
+
+/* ---------- footer opening hours ---------- */
+.foot__hours { border-collapse: collapse; width: 100%; max-width: 260px; }
+.foot__hours th, .foot__hours td { padding: 3px 0; text-align: left; font-size: 1rem; font-weight: 400; }
+.foot__hours td { text-align: right; font-variant-numeric: tabular-nums; }
+.foot__hours tr[data-today="true"] th, .foot__hours tr[data-today="true"] td { font-weight: 700; color: var(--turmeric-soft); }
+.foot__hoursnote { margin-top: 8px; font-size: .92rem; }
