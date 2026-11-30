@@ -13,7 +13,7 @@ Plain static HTML, CSS and a little vanilla JS (chosen by Shandré, 2026-11-26).
 ## Users
 
 - **Regulars:** Southern Suburbs locals who already know the food. They arrive from a Facebook post or Google Maps on a phone, often on mobile data, and want today's special and the WhatsApp number, fast.
-- **Newcomers:** people nearby who found the shop on Google. They want to know what it is, whether it's halaal, how ordering works and whether to trust it.
+- **Newcomers:** people nearby who found the shop on Google. They want to know what it is, how ordering works and whether to trust it.
 
 Both are one-handed phone users on slow 4G.
 
@@ -31,7 +31,7 @@ A one-owner neighbourhood eatery and spice shop in Plumstead making Durban-style
 
 - Ordering: WhatsApp 082 725 1918 (links use `27827251918`). Pre-filled messages for general orders, today's special and per spice.
 - Collection only until the owner confirms delivery.
-- Halaal, shop-wide. Not a vegetarian place.
+- Not halaal-certified, so the site makes no halaal claim (owner confirmed 2026-11-30). Not a vegetarian place.
 - South African English, rand pricing, SAST (Africa/Johannesburg).
 - Owner updates the special, hours, menu, spices, prices and sold-out flags in `content.json`, guided by `HOW-TO-UPDATE.md`.
 

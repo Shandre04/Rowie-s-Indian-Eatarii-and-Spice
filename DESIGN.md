@@ -40,5 +40,5 @@ One page-load rise on the hero text (the order button never waits), a swing-in f
 
 ## Rules to keep
 - No photos until the owner's own arrive (see PHOTO-SHOT-LIST.md). No stock images, no landmarks, no mandalas, no neon, no gradients-as-decoration.
-- Halaal is stated once, shop-wide. No vegetarian tags.
+- No halaal claim: Rowie is not halaal-certified (confirmed 2026-11-30). No vegetarian tags.
 - Show only "4.5 stars from 10 reviews". No review quotes without permission, and no rating in the structured data.
