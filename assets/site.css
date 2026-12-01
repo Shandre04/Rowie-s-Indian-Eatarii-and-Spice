@@ -587,13 +587,6 @@ section { position: relative; }
 }
 @keyframes draw { from { stroke-dashoffset: 320; } }
 
-/* ---------- preview bar (remove before launch) ---------- */
-.preview-bar {
-  margin: 0; background: var(--cumin); color: var(--cream);
-  font-size: .85rem; font-weight: 700; letter-spacing: .02em; text-align: center;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
-}
-.preview-bar + .sign .bar { padding-top: 14px; }
 
 /* ---------- spice packets on a rail: same sway / pull / swap as the chillies ---------- */
 .shelf { position: relative; overflow: hidden; }   /* a dropped packet falls out of sight at the section's edge */
