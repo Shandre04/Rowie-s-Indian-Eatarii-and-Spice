@@ -1,0 +1,13 @@
+# Files that stay in the repo but are NOT published on rowies.co.za
+.git
+.gitignore
+.nojekyll
+.assetsignore
+.dev.vars
+.wrangler
+.impeccable
+.playwright-mcp
+node_modules
+wrangler.jsonc
+worker
+*.md

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today's curry · Rowie's</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#B8231B">
+<link rel="icon" href="/assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Kalam:wght@700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  /* Rowie's own page for posting today's curry. Not linked from the site. */
+  body.rt { background: var(--chilli); min-height: 100dvh; }
+  .rt__wrap { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
+  .rt__docket { rotate: 0deg; padding-bottom: 26px; }
+  .rt__docket::after { display: none; }
+  .rt__h { font-family: var(--hand); font-weight: 700; font-size: 2.4rem; line-height: 1.05; color: var(--chilli); margin: 14px 0 6px; letter-spacing: 0; }
+  .rt__now { font-size: 1.05rem; padding: 12px 14px; border-radius: 10px; background: var(--cream); margin: 8px 0 18px; }
+  .rt__now strong { color: var(--chilli); }
+  .rt__field { display: grid; gap: 6px; font-weight: 700; margin-top: 6px; }
+  .rt__field input {
+    font: 400 22px/1.2 var(--body); letter-spacing: .3em; padding: 12px 14px; min-height: 54px; width: 100%;
+    border: 2px solid var(--cumin); border-radius: 12px; background: #fff; color: var(--cumin);
+  }
+  .rt__field input:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+  .rt__dishes { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rt__dishes legend { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; padding: 0; }
+  .rt__dishes h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cumin-soft); margin: 10px 0 0; font-family: var(--body); }
+  .rt__dish {
+    display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 10px 14px; border-radius: 12px;
+    border: 2px solid rgba(58,36,22,.22); background: #fff; font-weight: 700; font-size: 1.08rem; cursor: pointer;
+  }
+  .rt__dish input { width: 22px; height: 22px; accent-color: var(--chilli); margin: 0; flex: none; }
+  .rt__dish small { margin-left: auto; color: var(--cumin-soft); font-weight: 600; }
+  .rt__dish:has(input:checked) { border-color: var(--chilli); background: #FFF4EC; }
+  .rt__acts { display: grid; gap: 10px; margin-top: 18px; }
+  .rt__acts .btn { width: 100%; }
+  .rt__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rt__row .btn { font-size: 1rem; padding-inline: .8em; }
+  .rt__msg { margin-top: 14px; font-weight: 700; min-height: 1.4em; }
+  .rt__msg[data-kind="ok"] { color: var(--cardamom); }
+  .rt__msg[data-kind="err"] { color: var(--chilli); }
+  .rt__link { border: 0; background: none; padding: 10px 0; font: 700 1rem var(--body); color: var(--chilli); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .rt__foot { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem; }
+  .rt__foot a { color: var(--cumin); font-weight: 700; }
+  .rt [hidden] { display: none !important; }
+  .btn[disabled] { opacity: .55; pointer-events: none; }
+</style>
+</head>
+<body class="rt">
+<main class="rt__wrap">
+  <div class="docket rt__docket">
+    <div class="docket__top"><span>Rowie's · today's curry</span><span data-date></span></div>
+    <h1 class="rt__h">Today's curry</h1>
+    <p class="rt__now" data-now>Loading…</p>
+
+    <form data-lock hidden>
+      <label class="rt__field">Your PIN
+        <input type="password" inputmode="numeric" autocomplete="current-password" name="pin" maxlength="12" required>
+      </label>
+      <div class="rt__acts"><button class="btn btn--order" type="submit">Unlock</button></div>
+      <p class="rt__msg" role="status" data-lock-msg></p>
+    </form>
+
+    <form data-panel hidden>
+      <fieldset class="rt__dishes" data-dishes><legend>What are you cooking today?</legend></fieldset>
+      <div class="rt__acts">
+        <button class="btn btn--order" type="button" data-act="cooking">Post today's curry</button>
+        <div class="rt__row">
+          <button class="btn" type="button" data-act="soldout">It's sold out</button>
+          <button class="btn btn--ghost" type="button" data-act="none">Not cooking today</button>
+        </div>
+        <button class="rt__link" type="button" data-act="clear">Undo today's post</button>
+      </div>
+      <p class="rt__msg" role="status" data-msg></p>
+    </form>
+
+    <p class="rt__foot"><a href="/menu.html">See the menu</a><button class="rt__link" type="button" data-forget hidden>Lock this phone</button></p>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const TZ = "Africa/Johannesburg";
+  const PIN_KEY = "rowies-pin";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get: () => { try { return localStorage.getItem(PIN_KEY) || ""; } catch (e) { return ""; } },
+                  set: (v) => { try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e) {} } };
+
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long" }).format(new Date()).toLowerCase();
+  $("[data-date]").textContent = new Intl.DateTimeFormat("en-ZA", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(new Date());
+
+  let pin = store.get();
+  let content = null, today = null;
+
+  async function api(body) {
+    const res = await fetch("/api/today", {
+      method: body ? "POST" : "GET",
+      headers: body ? { "content-type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw Object.assign(new Error((data && data.error) || "Something went wrong. Try again."), { status: res.status });
+    return data;
+  }
+
+  const setMealToday = () => {
+    const v = content?.setMeals?.[weekday];
+    const names = (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string" && x.trim());
+    return names;
+  };
+
+  function showNow() {
+    const time = today?.at ? new Intl.DateTimeFormat("en-ZA", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(today.at)) : "";
+    const set = setMealToday();
+    let html;
+    if (today?.status === "cooking") html = `On the site now: <strong>${esc(today.dish)}</strong> (posted ${time}).`;
+    else if (today?.status === "soldout") html = `On the site now: <strong>${esc(today.dish)}</strong> is <strong>sold out</strong> (${time}).`;
+    else if (today?.status === "none") html = `On the site now: <strong>not cooking today</strong> (${time}). Only roti can be ordered.`;
+    else if (set.length) html = `Nothing posted yet. Today is set meal day, so the site shows <strong>${esc(set.join(" or "))}</strong>.`;
+    else html = `Nothing posted yet. Customers see "Today's curry isn't posted yet" and can only order roti.`;
+    $("[data-now]").innerHTML = html;
+  }
+
+  function renderDishes() {
+    const host = $("[data-dishes]");
+    const picked = today?.dish || setMealToday()[0] || "";
+    const groups = (content?.menu || []).filter((g) => !g.anyDay);
+    host.innerHTML = `<legend>What are you cooking today?</legend>` + groups.map((g) => `
+      <h2>${esc(g.group)}</h2>
+      ${(g.items || []).filter((i) => typeof i.name === "string" && i.name.trim()).map((i) => `
+        <label class="rt__dish"><input type="radio" name="dish" value="${esc(i.name)}"${i.name === picked ? " checked" : ""}>${esc(i.name)}${i.price ? `<small>${esc(i.price)}</small>` : ""}</label>`).join("")}`).join("");
+  }
+
+  const say = (sel, text, kind) => { const el = $(sel); el.textContent = text; el.dataset.kind = kind || ""; };
+
+  async function unlock(candidate) {
+    const data = await api({ pin: candidate, action: "check" });
+    pin = candidate; store.set(pin);
+    today = data.today;
+    $("[data-lock]").hidden = true; $("[data-panel]").hidden = false; $("[data-forget]").hidden = false;
+    renderDishes(); showNow();
+  }
+
+  $("[data-lock]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = e.target.pin.value.trim();
+    say("[data-lock-msg]", "Checking…");
+    try { await unlock(v); say("[data-lock-msg]", ""); }
+    catch (err) { say("[data-lock-msg]", err.message, "err"); e.target.pin.select(); }
+  });
+
+  $("[data-panel]").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const action = b.dataset.act;
+    const dish = $("input[name=dish]:checked")?.value || today?.dish || "";
+    if ((action === "cooking" || action === "soldout") && !dish) { say("[data-msg]", "Tap the dish you're cooking first.", "err"); return; }
+    const buttons = [...document.querySelectorAll("[data-act]")];
+    buttons.forEach((x) => (x.disabled = true));
+    say("[data-msg]", "Saving…");
+    try {
+      const data = await api({ pin, action, dish });
+      today = data.today; showNow();
+      say("[data-msg]", { cooking: `Done. ${dish} is on the site.`, soldout: `Done. ${dish} shows as sold out.`, none: "Done. The site says you're not cooking today.", clear: "Done. Today's post is removed." }[action], "ok");
+    } catch (err) {
+      if (err.status === 401) { store.set(""); location.reload(); return; }
+      say("[data-msg]", err.message, "err");
+    } finally { buttons.forEach((x) => (x.disabled = false)); }
+  });
+
+  $("[data-forget]").addEventListener("click", () => { store.set(""); location.reload(); });
+
+  (async () => {
+    try {
+      const [c, t] = await Promise.all([fetch("/content.json", { cache: "no-cache" }).then((r) => r.json()), api()]);
+      content = c; today = t; showNow();
+    } catch (err) {
+      $("[data-now]").textContent = "This page only works on rowies.co.za, and needs an internet connection.";
+      return;
+    }
+    if (pin) { try { await unlock(pin); return; } catch (e) { store.set(""); pin = ""; } }
+    $("[data-lock]").hidden = false;
+    $("[data-lock] input").focus();
+  })();
+})();
+</script>
+</body>
+</html>

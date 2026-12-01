@@ -56,6 +56,19 @@ Rowie cooks one curry a day, so the menu only lets customers add today's dish to
 
 The other dishes still show on the menu, dimmed and marked "Not today".
 
+### Posting today's curry from your phone (rowies.co.za/today/)
+
+The easy way, no files to edit: open **https://rowies.co.za/today/** on your phone (save it to your home screen), type your PIN once, then:
+
+- tap the dish you're cooking and press **Post today's curry**; the site updates straight away
+- **It's sold out** when it's finished
+- **Not cooking today** if there's no curry today (roti can still be ordered)
+- **Undo today's post** to go back to normal (on Thursday to Saturday that means the set meal)
+
+What you post only counts for that day, so tomorrow starts fresh. On set meal days you don't need to post anything unless it sells out.
+
+**The PIN** lives in Cloudflare, not in these files: Workers & Pages → rowies-indian-eatarii-and-spice → Settings → Variables and Secrets → `ROWIE_PIN` (type: Secret). Change it there any time. After 8 wrong tries a phone is locked out for 15 minutes.
+
 ## 2. Sold out on the menu or a spice
 
 Every menu item and spice has `"soldOut": false`. Change it to `true` and the site crosses it out. Change it back tomorrow.

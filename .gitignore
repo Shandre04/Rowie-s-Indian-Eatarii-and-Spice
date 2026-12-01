@@ -5,3 +5,7 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Cloudflare local dev (holds the test PIN) and build cache
+.dev.vars
+.wrangler/

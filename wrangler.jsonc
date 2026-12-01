@@ -1,0 +1,17 @@
+// Cloudflare Worker for rowies.co.za. Cloudflare builds this on every push to the preview repo (deploy command: npx wrangler deploy).
+// The site itself is plain files; the Worker only answers /api/* (today's curry) and hands everything else to the files.
+{
+  "name": "rowies-indian-eatarii-and-spice",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    // "rowies-today": holds what Rowie posted for today (dish + status)
+    { "binding": "TODAY", "id": "82aa995d01894b25b6e5019d9bdab2c6" }
+  ],
+  "observability": { "enabled": true }
+}

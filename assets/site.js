@@ -252,6 +252,7 @@
     const now = nowInSA();
     const none = (mode, label = "") => ({ mode, names: new Set(), label });
     if (c?.hours && (closedOn(now.date, c.hours) || !parseRange(c.hours[now.day]))) return none("closed");
+    if (c?.noCurryToday) return none("nocurry");
     const sp = c?.special;
     if (sp && sp.show !== false && has(sp.dish) && sp.date === now.date) {
       return sp.soldOut ? none("soldout", sp.dish.trim()) : { mode: "special", names: new Set([sp.dish.trim()]), label: sp.dish.trim() };
@@ -259,6 +260,29 @@
     const set = setMealDays(c).find((x) => x.day === now.day);
     return set ? { mode: "set", names: new Set(set.names), label: set.dish } : none("unknown");
   }
+  // what Rowie posted from his phone page (/today/) for today. Only rowies.co.za has /api; elsewhere this quietly does nothing.
+  async function applyLiveToday(c) {
+    if (!c) return;
+    let live = null;
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 2500); // a slow answer shouldn't hold up the menu
+      const res = await fetch("/api/today", { cache: "no-store", signal: ctl.signal });
+      clearTimeout(timer);
+      if (res.ok && (res.headers.get("content-type") || "").includes("json")) live = await res.json();
+    } catch (e) { return; }
+    const now = nowInSA();
+    if (!live || live.date !== now.date) return;
+    if (live.status === "none") {
+      c.special = { show: false };
+      c.setMeals = { ...(c.setMeals || {}), [now.day]: "" };
+      c.noCurryToday = true;
+      return;
+    }
+    const item = (c.menu || []).flatMap((g) => (g.items || []).map((i) => ({ ...i, note: g.note }))).find((i) => i.name === live.dish);
+    c.special = { show: true, date: now.date, dish: live.dish, comesWith: item?.note || "", price: item?.price || "", soldOut: live.status === "soldout" };
+  }
+
   const canOrder = (name, group) => TODAY.mode !== "closed" && (ANYDAY.has(group) || TODAY.names.has(name));
 
   // the line above the full menu that says what's cooking today
@@ -270,6 +294,7 @@
       special: `Cooking today: <strong>${esc(TODAY.label)}</strong>. Only today's curry can be ordered.${anyDay}`,
       soldout: `Today's <strong>${esc(TODAY.label)}</strong> has sold out.${anyDay}`,
       unknown: `Today's curry isn't posted yet. ${ask} on WhatsApp.${anyDay}`,
+      nocurry: `No curry today.${anyDay}`,
       closed: `We're closed today, so ordering is off. Have a look, and order on the next day we're open.`,
     }[TODAY.mode];
     return `<p class="menu-today" data-mode="${TODAY.mode}">${text}</p>`;
@@ -936,6 +961,7 @@
     hangers($("[data-packets]"), PACKET_KINDS, (i) => i);    // four different packets
     const raw = await load();
     const c = applyPreview(raw);
+    await applyLiveToday(c);
     renderLogo(c);
     renderStatus(c);
     renderHours(c);

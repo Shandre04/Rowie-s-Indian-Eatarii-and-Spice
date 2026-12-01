@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /today/
+Disallow: /api/
 
 Sitemap: https://rowies.co.za/sitemap.xml
