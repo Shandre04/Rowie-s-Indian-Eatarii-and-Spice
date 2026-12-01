@@ -12,9 +12,9 @@
     "monday": "",
     "tuesday": "",
     "wednesday": "",
-    "thursday": "Tripe & Trotters",
-    "friday": "Lamb Curry or Bunny Chows",
-    "saturday": "Lamb Biryani",
+    "thursday": ["Tripe & Trotters"],
+    "friday": ["Lamb/Mutton Curry", "Bunny Chow"],
+    "saturday": ["Lamb Biryani (1kg)"],
     "sunday": ""
   },
 
@@ -46,7 +46,8 @@
         { "name": "Beans Curry", "description": "", "price": "R65", "signature": false, "soldOut": false },
         { "name": "Chicken Tikka Masala", "description": "", "price": "R125", "signature": false, "soldOut": false },
         { "name": "Fish Curry", "description": "", "price": "R135", "signature": false, "soldOut": false },
-        { "name": "Crayfish Curry", "description": "", "price": "R195", "signature": false, "soldOut": false }
+        { "name": "Crayfish Curry", "description": "", "price": "R195", "signature": false, "soldOut": false },
+        { "name": "Bunny Chow", "description": "", "price": "", "signature": false, "soldOut": false }
       ]
     },
     {
@@ -59,6 +60,7 @@
     },
     {
       "group": "Roti",
+      "anyDay": true,
       "items": [
         { "name": "Roti (pack of 5)", "description": "", "price": "R49.95", "signature": true, "soldOut": false }
       ]

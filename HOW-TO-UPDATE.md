@@ -25,7 +25,7 @@ Find the `"special"` part at the top:
 ```
 
 - **date:** today's date as year-month-day. The special only shows on that date, so if you forget to update it, the site won't show yesterday's food. It shows the week's set meals instead.
-- **dish:** the name of the special.
+- **dish:** the name of the special. Write it exactly as it appears on the menu (for example `"Chicken Curry"`): on that date it's the only curry customers can add to an order.
 - **comesWith:** what's on the plate.
 - **price:** for example `"R95"`. Leave it as `""` and the site says "Price on WhatsApp".
 - **soldOut:** change to `true` when it's finished. The site stamps it SOLD OUT and the button changes to "Ask what's next".
@@ -35,14 +35,26 @@ Find the `"special"` part at the top:
 
 ```json
 "setMeals": {
-  "thursday": "Tripe & Trotters",
-  "friday": "Lamb Curry or Bunny Chows",
-  "saturday": "Lamb Biryani",
+  "thursday": ["Tripe & Trotters"],
+  "friday": ["Lamb/Mutton Curry", "Bunny Chow"],
+  "saturday": ["Lamb Biryani (1kg)"],
   ...
 }
 ```
 
-Each day with a set meal shows on the home page, and on that day it's marked "Today". Leave a day as `""` if it has no set meal.
+Each day with a set meal shows on the home page, and on that day it's marked "Today". Write the dishes exactly as they're named on the menu. Leave a day as `""` if it has no set meal.
+
+### Only today's curry can be ordered
+
+Rowie cooks one curry a day, so the menu only lets customers add today's dish to an order:
+
+- **A day with a special** (the `"special"` with today's date): only that dish.
+- **A set meal day:** only that day's set meal dishes.
+- **Any other day:** no curry until the special is posted; the menu says "Today's curry isn't posted yet" and offers a WhatsApp link.
+- **Closed days:** nothing can be ordered.
+- **Roti** (the group marked `"anyDay": true`) can be added any open day.
+
+The other dishes still show on the menu, dimmed and marked "Not today".
 
 ## 2. Sold out on the menu or a spice
 

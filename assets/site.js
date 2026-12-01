@@ -234,11 +234,45 @@
     if (isToday) requestAnimationFrame(() => host.firstElementChild?.classList.add("is-in"));
   }
 
-  // set meals from content.json, in week order: [{ day: "thursday", dish: "Tripe & Trotters" }, ...]
+  // set meals from content.json, in week order: [{ day: "friday", names: ["Lamb/Mutton Curry", "Bunny Chow"], dish: "Lamb/Mutton Curry or Bunny Chow" }, ...]
   function setMealDays(c) {
     const m = c?.setMeals || {};
     return ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-      .filter((d) => has(m[d])).map((d) => ({ day: d, dish: m[d].trim() }));
+      .map((d) => ({ day: d, names: (Array.isArray(m[d]) ? m[d] : [m[d]]).filter(has).map((x) => x.trim()) }))
+      .filter((x) => x.names.length)
+      .map((x) => ({ ...x, dish: x.names.join(" or ") }));
+  }
+
+  /* ---------- what can be ordered today ----------
+     Rowie cooks one curry a day: a dated special he posts, or the set meal on set-meal days.
+     Only those dishes get an Add button; groups marked "anyDay" (roti) can be added on any open day. */
+  let TODAY = { mode: "unknown", names: new Set(), label: "" };
+  let ANYDAY = new Set();
+  function todayMenu(c) {
+    const now = nowInSA();
+    const none = (mode, label = "") => ({ mode, names: new Set(), label });
+    if (c?.hours && (closedOn(now.date, c.hours) || !parseRange(c.hours[now.day]))) return none("closed");
+    const sp = c?.special;
+    if (sp && sp.show !== false && has(sp.dish) && sp.date === now.date) {
+      return sp.soldOut ? none("soldout", sp.dish.trim()) : { mode: "special", names: new Set([sp.dish.trim()]), label: sp.dish.trim() };
+    }
+    const set = setMealDays(c).find((x) => x.day === now.day);
+    return set ? { mode: "set", names: new Set(set.names), label: set.dish } : none("unknown");
+  }
+  const canOrder = (name, group) => TODAY.mode !== "closed" && (ANYDAY.has(group) || TODAY.names.has(name));
+
+  // the line above the full menu that says what's cooking today
+  function todayBanner() {
+    const anyDay = ANYDAY.size ? ` ${[...ANYDAY].join(" and ")} can be added any day we're open.` : "";
+    const ask = `<a href="${wa("Hi Rowie's, what's cooking today?")}" target="_blank" rel="noopener">Ask what's cooking</a>`;
+    const text = {
+      set: `Today's set meal: <strong>${esc(TODAY.label)}</strong>. Only today's curry can be ordered.${anyDay}`,
+      special: `Cooking today: <strong>${esc(TODAY.label)}</strong>. Only today's curry can be ordered.${anyDay}`,
+      soldout: `Today's <strong>${esc(TODAY.label)}</strong> has sold out.${anyDay}`,
+      unknown: `Today's curry isn't posted yet. ${ask} on WhatsApp.${anyDay}`,
+      closed: `We're closed today, so ordering is off. Have a look, and order on the next day we're open.`,
+    }[TODAY.mode];
+    return `<p class="menu-today" data-mode="${TODAY.mode}">${text}</p>`;
   }
 
   // the menu page's "today's special" note lists the set meals too
@@ -270,11 +304,12 @@
       ? esc(item.description)
       : (has(item.name) && item.placeholder ? ph(item.placeholder) : "");
     const sold = !!item.soldOut;
-    return `<li class="dish" data-soldout="${sold}">
+    const off = !sold && !canOrder(item.name, group);
+    return `<li class="dish" data-soldout="${sold}" data-off="${off}">
       <span class="dish__name"><span>${name}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</span>
       ${priceHtml}
       ${desc ? `<p class="dish__desc">${desc}</p>` : ""}
-      ${has(item.name) && !sold ? addBtn("food", item.name, "", item.price || "", group, `${PLUS}Add`) : ""}
+      ${off ? '<span class="dish__off">Not today</span>' : !sold ? addBtn("food", item.name, "", item.price || "", group, `${PLUS}Add`) : ""}
     </li>`;
   }
 
@@ -290,7 +325,7 @@
       host.innerHTML = `<ul class="menu-list">${items.map(([i, g]) => dishRow(i, g)).join("")}</ul>`;
       return;
     }
-    host.innerHTML = c.menu.map((g) => `
+    host.innerHTML = todayBanner() + c.menu.map((g) => `
       <div class="menu-group">
         <h3>${has(g.group) ? esc(g.group) : ph("Group name")}</h3>
         ${has(g.note) ? `<p class="menu-group__note">${esc(g.note)}</p>` : ""}
@@ -440,6 +475,9 @@
     let items = [];
     try { items = JSON.parse(localStorage.getItem(BASKET_KEY)) || []; } catch (e) { items = []; }
     if (!Array.isArray(items)) items = [];
+    const before = items.length;
+    items = items.filter((i) => i.k !== "food" || canOrder(i.n, i.g));
+    const dropped = before - items.length;
     const form = { how: "collect", address: "", time: "", name: "", note: "" };
     const save = () => { try { localStorage.setItem(BASKET_KEY, JSON.stringify(items)); } catch (e) { /* private mode: basket lives for this page only */ } };
     const keyOf = (i) => `${i.k}|${i.n}|${i.s}`;
@@ -466,6 +504,7 @@
       </dialog>
       <p class="sr-only" role="status" data-basket-live></p>`);
     const bar = $(".basket"), sheet = $(".sheet"), body = $("[data-basket-body]"), live = $("[data-basket-live]");
+    if (dropped) { save(); live.textContent = `${dropped} dish${dropped === 1 ? " isn't" : "es aren't"} on today's menu, so we took ${dropped === 1 ? "it" : "them"} out of your order.`; }
 
     function message() {
       const line = (i) => {
@@ -901,6 +940,8 @@
     renderStatus(c);
     renderHours(c);
     renderFootHours(c);
+    TODAY = todayMenu(c);
+    ANYDAY = new Set((c?.menu || []).filter((g) => g.anyDay).map((g) => g.group));
     renderSpecial(c);
     renderSetMealNote(c);
     renderMenu(c, { signatureOnly: true });
