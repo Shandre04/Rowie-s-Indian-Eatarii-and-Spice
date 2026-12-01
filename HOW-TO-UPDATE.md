@@ -78,7 +78,7 @@ Each group (Curries, Biryani, Rotis and sides) has a list of items:
 - **signature: true** means it also shows on the home page board. Keep it to two to four dishes.
 - To **add** a dish, copy a whole line from `{` to `}`, paste it under the last one, and put a comma between them.
 - To **remove** a dish, delete its whole line from `{` to `}` and the comma before it.
-- Lines with a `"placeholder"` are the gaps we're waiting to fill. Fill in the name and delete the `"placeholder": "..."` part.
+- A dish with an empty `"name"` stays hidden on the site, so you can add it now and fill in the name later.
 
 ## 5. Spices
 

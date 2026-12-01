@@ -58,10 +58,9 @@
       ]
     },
     {
-      "group": "Rotis and sides",
+      "group": "Roti",
       "items": [
-        { "name": "Roti (pack of 5)", "description": "", "price": "R49.95", "signature": true, "soldOut": false },
-        { "name": "", "description": "", "price": "", "signature": false, "soldOut": false, "placeholder": "Sides: names and prices from Rowie" }
+        { "name": "Roti (pack of 5)", "description": "", "price": "R49.95", "signature": true, "soldOut": false }
       ]
     }
   ],

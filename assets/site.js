@@ -14,7 +14,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const has = (s) => typeof s === "string" && s.trim() !== "";
-  const ph = (text) => `<span class="ph">${esc(text)}</span>`;
+  const ph = () => ""; // the site is live: gaps stay hidden instead of showing a placeholder note
 
   const wa = (msg) => `https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`;
   const MSG_GENERAL = "Hi Rowie's, I'd like to place an order.";
@@ -261,6 +261,7 @@
   const PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
   function dishRow(item, group = "") {
+    if (!has(item.name)) return ""; // a dish with no name yet stays off the menu
     const name = has(item.name) ? esc(item.name) : ph(item.placeholder || "Dish name");
     const priceHtml = has(item.price)
       ? `<span class="dish__price">${esc(item.price)}</span>`
