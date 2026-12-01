@@ -269,16 +269,12 @@ section { position: relative; }
   width: 100%;
   justify-self: center;
 }
-.docket::after {
-  /* faint ruled lines like a waiter's pad */
-  content: ""; position: absolute; inset: 86px 0 0; pointer-events: none;
-  background: repeating-linear-gradient(transparent 0 33px, rgba(58,36,22,.07) 33px 34px);
-}
 .docket > * { position: relative; z-index: 1; }
+/* the docket keeps two marks only: the perforated top edge and one tear line under its header */
 .docket__top {
   display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
   font-weight: 700; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cumin-soft);
-  border-bottom: 2px dashed var(--line); padding-bottom: 12px;
+  border-bottom: 1.5px dashed rgba(58, 36, 22, .2); padding-bottom: 12px;
 }
 .docket__dish {
   font-family: var(--hand); font-weight: 700;
@@ -859,7 +855,6 @@ body[data-basket="full"] { padding-bottom: 96px; }
 .sheet__empty a { color: var(--chilli); font-weight: 700; }
 @media (max-width: 480px) { .ol__row { grid-template-columns: auto minmax(0, 1fr); } .ol__what { grid-column: 1 / -1; } }
 @media (max-width: 360px) { .sheet__pair { grid-template-columns: 1fr; } }
-.sheet__docket::after { display: none; }
 .sheet__send { position: sticky; bottom: 12px; z-index: 3; box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 10px 22px -8px rgba(58,36,22,.55); }
 
 /* ---------- spice search ---------- */
@@ -912,13 +907,11 @@ body[data-basket="full"] { padding-bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { .confirm { animation: none; } }
 
 /* ---------- set meals on the special docket ---------- */
-.setmeals { list-style: none; margin: 18px 0 0; padding: 0; }
-.docket__dish + .setmeals { margin-top: 14px; }
+.setmeals { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+.docket__dish + .setmeals { margin-top: 16px; }
 .setmeals__row {
   display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline;
-  padding: 9px 0; border-bottom: 1px dashed var(--line); min-height: 34px;
 }
-.setmeals__row:last-child { border-bottom: 0; }
 .setmeals__day { font-weight: 700; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; color: var(--cumin-soft); }
 .setmeals__dish { font-family: var(--hand); font-weight: 700; font-size: 1.45rem; line-height: 1.15; color: var(--cumin); overflow-wrap: anywhere; }
 .setmeals__row[aria-current="date"] .setmeals__day { color: var(--chilli); }
