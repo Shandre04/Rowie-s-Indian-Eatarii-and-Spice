@@ -42,23 +42,46 @@
     return { open: m[1].padStart(5, "0"), close: m[2].padStart(5, "0") };
   }
 
+  /* ---------- South African public holidays: the shop is closed on all of them ---------- */
+  const isoDay = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+  const addDays = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const weekdayOf = (iso) => DAYS[new Date(iso + "T12:00:00Z").getUTCDay()];
+  function easterSunday(y) { // Gregorian computus (anonymous algorithm)
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return isoDay(y, Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
+  }
+  const holidayCache = {};
+  function saHolidays(y) {
+    if (holidayCache[y]) return holidayCache[y];
+    const fixed = [[1, 1], [3, 21], [4, 27], [5, 1], [6, 16], [8, 9], [9, 24], [12, 16], [12, 25], [12, 26]].map(([m, d]) => isoDay(y, m, d));
+    const easter = easterSunday(y);
+    const days = new Set([...fixed, addDays(easter, -2), addDays(easter, 1)]); // Good Friday, Family Day
+    fixed.forEach((iso) => { if (weekdayOf(iso) === "sunday") days.add(addDays(iso, 1)); }); // a Sunday holiday moves to Monday
+    return (holidayCache[y] = days);
+  }
+  // closed for the whole day: a public holiday, or a date Rowie lists in content.json "closedDates"
+  const closedOn = (iso, hours) => saHolidays(+iso.slice(0, 4)).has(iso) || (hours?.closedDates || []).includes(iso);
+
   function computeStatus(hours) {
     if (!hours) return null;
     const now = nowInSA();
-    const today = parseRange(hours[now.day]);
+    const shut = closedOn(now.date, hours);
+    const today = shut ? null : parseRange(hours[now.day]);
     if (today && now.minutes >= toMin(today.open) && now.minutes < toMin(today.close)) {
       return { open: true, text: `Open now · until ${today.close}` };
     }
     if (today && now.minutes < toMin(today.open)) {
       return { open: false, text: `Closed · opens ${today.open} today` };
     }
-    const idx = DAYS.indexOf(now.day);
-    for (let i = 1; i <= 7; i++) {
-      const d = DAYS[(idx + i) % 7];
-      const r = parseRange(hours[d]);
-      if (r) return { open: false, text: `Closed · opens ${i === 1 ? "tomorrow" : DAY_SHORT[d]} ${r.open}` };
+    const why = shut ? (saHolidays(+now.date.slice(0, 4)).has(now.date) ? "Closed today (public holiday)" : "Closed today") : "Closed";
+    for (let i = 1; i <= 14; i++) {
+      const iso = addDays(now.date, i), d = weekdayOf(iso);
+      const r = closedOn(iso, hours) ? null : parseRange(hours[d]);
+      if (r) return { open: false, text: `${why} · opens ${i === 1 ? "tomorrow" : DAY_SHORT[d]} ${r.open}` };
     }
-    return { open: false, text: "Closed" };
+    return { open: false, text: why };
   }
 
   /* ---------- preview modes for testing (?preview=...) ---------- */
@@ -102,6 +125,17 @@
     });
   }
 
+  // one row of the hours table; on a public holiday or closed date, today's row says it's closed
+  function hoursRow(c, d, today) {
+    const now = nowInSA();
+    const shutToday = d === today && closedOn(now.date, c.hours);
+    const r = shutToday ? null : parseRange(c.hours[d]);
+    const cell = shutToday
+      ? (saHolidays(+now.date.slice(0, 4)).has(now.date) ? "Closed today (public holiday)" : "Closed today")
+      : r ? `${r.open} – ${r.close}` : "Closed";
+    return `<tr data-today="${d === today}"><th scope="row">${DAY_LABEL[d]}</th><td>${cell}</td></tr>`;
+  }
+
   function renderHours(c) {
     const el = $("[data-hours]");
     if (!el) return;
@@ -109,8 +143,7 @@
     const today = nowInSA().day;
     const order = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
     const rows = order.map((d) => {
-      const r = parseRange(c.hours[d]);
-      return `<tr data-today="${d === today}"><th scope="row">${DAY_LABEL[d]}</th><td>${r ? `${r.open} – ${r.close}` : "Closed"}</td></tr>`;
+      return hoursRow(c, d, today);
     }).join("");
     const note = [
       c.hours.confirmed ? "" : `${ph("HOURS: to be confirmed with Rowie")}`,
@@ -126,8 +159,7 @@
     const today = nowInSA().day;
     const order = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
     const rows = order.map((d) => {
-      const r = parseRange(c.hours[d]);
-      return `<tr data-today="${d === today}"><th scope="row">${DAY_LABEL[d]}</th><td>${r ? `${r.open} – ${r.close}` : "Closed"}</td></tr>`;
+      return hoursRow(c, d, today);
     }).join("");
     const note = [
       c.hours.confirmed ? "" : ph("HOURS: to be confirmed with Rowie"),
@@ -172,7 +204,8 @@
         </div>`;
     } else {
       // no dated special: show the week's set meals, with today's on top when there is one
-      const todays = set.find((s) => s.day === nowInSA().day);
+      const now = nowInSA();
+      const todays = closedOn(now.date, c.hours) ? null : set.find((s) => s.day === now.day);   // no set meal on a closed day
       heading.textContent = todays ? "Today is set meal day." : "Set meals, three days a week.";
       lede.textContent = todays
         ? "It often sells out, so get your order in early."

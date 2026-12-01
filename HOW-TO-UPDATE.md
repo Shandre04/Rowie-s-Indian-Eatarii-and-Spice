@@ -64,6 +64,8 @@ Every menu item and spice has `"soldOut": false`. Change it to `true` and the si
 - Once the hours are right, change `"confirmed"` to `true`. That removes the "to be confirmed" note.
 - **note:** anything extra, for example `"Closed on public holidays."` or `"Closing early on 24 December."`
 - The "Open now / Closed" badge works itself out from these times, in Cape Town time.
+- **Public holidays:** the site already knows South Africa's public holidays (including Easter and "Sunday holiday moves to Monday") and shows the shop as closed on them. Nothing to do.
+- **closedDates:** any other day the shop is shut, for example a holiday the government announces at short notice or a family day off. Add dates as year-month-day: `"closedDates": ["2027-01-02"]`.
 
 ## 4. Menu
 
