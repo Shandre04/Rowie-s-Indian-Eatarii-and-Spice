@@ -261,16 +261,20 @@
     return set ? { mode: "set", names: new Set(set.names), label: set.dish } : none("unknown");
   }
   // what Rowie posted from his phone page (/today/) for today. Only rowies.co.za has /api; elsewhere this quietly does nothing.
-  async function applyLiveToday(c) {
-    if (!c) return;
-    let live = null;
+  // returns Rowie's post (or null when nothing is posted), or undefined when it couldn't be reached
+  async function fetchLiveToday() {
     try {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 2500); // a slow answer shouldn't hold up the menu
       const res = await fetch("/api/today", { cache: "no-store", signal: ctl.signal });
       clearTimeout(timer);
-      if (res.ok && (res.headers.get("content-type") || "").includes("json")) live = await res.json();
-    } catch (e) { return; }
+      if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) return undefined;
+      return await res.json();
+    } catch (e) { return undefined; }
+  }
+
+  function applyLiveToday(c, live) {
+    if (!c) return;
     const now = nowInSA();
     if (!live || live.date !== now.date) return;
     if (live.status === "none") {
@@ -281,6 +285,34 @@
     }
     const item = (c.menu || []).flatMap((g) => (g.items || []).map((i) => ({ ...i, note: g.note }))).find((i) => i.name === live.dish);
     c.special = { show: true, date: now.date, dish: live.dish, comesWith: item?.note || "", price: item?.price || "", soldOut: live.status === "soldout" };
+  }
+
+  function watchLiveToday(base, first, bk) {
+    if (!base) return;
+    const sigOf = (live) => `${nowInSA().date}|${JSON.stringify(live ?? null)}`; // a new day counts as a change too
+    let lastSig = sigOf(first), lastCheck = Date.now(), busy = false;
+    async function check() {
+      if (document.hidden || busy) return;
+      busy = true; lastCheck = Date.now();
+      try {
+        const live = await fetchLiveToday();
+        if (live === undefined) return; // couldn't reach it: keep what's on screen
+        const sig = sigOf(live);
+        if (sig === lastSig) return;
+        lastSig = sig;
+        const c = JSON.parse(JSON.stringify(base));
+        applyLiveToday(c, live);
+        TODAY = todayMenu(c);
+        renderSpecial(c);
+        renderSetMealNote(c);
+        renderMenu(c, { signatureOnly: true });
+        renderMenu(c, { signatureOnly: false });
+        bk.prune();
+        bk.sync();
+      } finally { busy = false; }
+    }
+    setInterval(check, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastCheck > 5000) check(); });
   }
 
   const canOrder = (name, group) => TODAY.mode !== "closed" && (ANYDAY.has(group) || TODAY.names.has(name));
@@ -500,9 +532,6 @@
     let items = [];
     try { items = JSON.parse(localStorage.getItem(BASKET_KEY)) || []; } catch (e) { items = []; }
     if (!Array.isArray(items)) items = [];
-    const before = items.length;
-    items = items.filter((i) => i.k !== "food" || canOrder(i.n, i.g));
-    const dropped = before - items.length;
     const form = { how: "collect", address: "", time: "", name: "", note: "" };
     const save = () => { try { localStorage.setItem(BASKET_KEY, JSON.stringify(items)); } catch (e) { /* private mode: basket lives for this page only */ } };
     const keyOf = (i) => `${i.k}|${i.n}|${i.s}`;
@@ -527,9 +556,27 @@
           <div data-basket-body></div>
         </div>
       </dialog>
-      <p class="sr-only" role="status" data-basket-live></p>`);
+      <p class="sr-only" role="status" data-basket-live></p>
+      <p class="toast" data-basket-toast aria-hidden="true" hidden></p>`);
     const bar = $(".basket"), sheet = $(".sheet"), body = $("[data-basket-body]"), live = $("[data-basket-live]");
-    if (dropped) { save(); live.textContent = `${dropped} dish${dropped === 1 ? " isn't" : "es aren't"} on today's menu, so we took ${dropped === 1 ? "it" : "them"} out of your order.`; }
+    const toast = $("[data-basket-toast]");
+    let toastTimer;
+    // say it to screen readers and show it briefly on screen
+    function announce(text) {
+      live.textContent = text;
+      toast.textContent = text; toast.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
+    }
+    // food that isn't on today's menu (another day's basket, or Rowie changed the curry) comes out
+    function prune() {
+      const before = items.length;
+      items = items.filter((i) => i.k !== "food" || canOrder(i.n, i.g));
+      const dropped = before - items.length;
+      if (!dropped) return;
+      save();
+      announce(`${dropped} dish${dropped === 1 ? " isn't" : "es aren't"} on today's menu any more, so we took ${dropped === 1 ? "it" : "them"} out of your order.`);
+      if (sheet.open) renderBody();
+    }
 
     function message() {
       const line = (i) => {
@@ -721,7 +768,8 @@
     // another tab changed the basket
     addEventListener("storage", (e) => { if (e.key === BASKET_KEY) { try { items = JSON.parse(e.newValue) || []; } catch (x) { items = []; } sync(); if (sheet.open) renderBody(); } });
 
-    return { sync };
+    prune();
+    return { sync, prune };
   }
 
   /* ---------- sticky order bar: shows once the main button scrolls away, hides over the footer ---------- */
@@ -961,7 +1009,9 @@
     hangers($("[data-packets]"), PACKET_KINDS, (i) => i);    // four different packets
     const raw = await load();
     const c = applyPreview(raw);
-    await applyLiveToday(c);
+    const base = c ? JSON.parse(JSON.stringify(c)) : null; // content before Rowie's post, for later re-checks
+    const firstLive = await fetchLiveToday();
+    applyLiveToday(c, firstLive);
     renderLogo(c);
     renderStatus(c);
     renderHours(c);
@@ -973,7 +1023,9 @@
     renderMenu(c, { signatureOnly: true });
     renderMenu(c, { signatureOnly: false });
     renderSpices(c);
-    basket().sync();
+    const bk = basket();
+    bk.sync();
+    watchLiveToday(base, firstLive, bk);
     injectJsonLd(c);
     setInterval(() => renderStatus(c), 60000);
   }

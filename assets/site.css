@@ -938,3 +938,15 @@ body[data-basket="full"] { padding-bottom: 96px; }
   grid-column: 2; grid-row: 2; justify-self: end; align-self: start;
   font-size: .85rem; font-weight: 700; letter-spacing: .04em; color: rgba(245,233,208,.6); padding: 8px 0;
 }
+
+/* ---------- short on-screen note from the basket (e.g. a dish came off today's menu) ---------- */
+.toast {
+  position: fixed; z-index: 46; left: var(--gutter); right: var(--gutter); bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto; max-width: 420px; padding: 12px 16px; border-radius: 12px;
+  background: var(--paper); color: var(--cumin); border: 1.5px solid rgba(58,36,22,.2);
+  box-shadow: 0 2px 0 rgba(58,36,22,.08), 0 14px 28px -14px rgba(58,36,22,.55);
+  font-weight: 700; font-size: .98rem; animation: toast-in 220ms var(--ease-out);
+}
+@keyframes toast-in { from { transform: translateY(8px); } }
+@media (min-width: 760px) { .toast { left: auto; right: var(--gutter); bottom: 96px; margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

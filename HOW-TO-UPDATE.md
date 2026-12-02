@@ -65,7 +65,7 @@ The easy way, no files to edit: open **https://rowies.co.za/today/** on your pho
 - **Not cooking today** if there's no curry today (roti can still be ordered)
 - **Undo today's post** to go back to normal (on Thursday, Friday and Sunday that means the set meal)
 
-What you post only counts for that day, so tomorrow starts fresh. On set meal days you don't need to post anything unless it sells out.
+What you post only counts for that day, so tomorrow starts fresh. Customers who already have the site open see the change within a minute, or straight away when they come back to the page, without refreshing. On set meal days you don't need to post anything unless it sells out.
 
 **The PIN** lives in Cloudflare, not in these files: Workers & Pages → rowies-indian-eatarii-and-spice → Settings → Variables and Secrets → `ROWIE_PIN` (type: Secret). Change it there any time. After 8 wrong tries a phone is locked out for 15 minutes.
 
