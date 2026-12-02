@@ -37,7 +37,7 @@ Find the `"special"` part at the top:
 "setMeals": {
   "thursday": ["Tripe & Trotters"],
   "friday": ["Lamb/Mutton Curry", "Bunny Chow"],
-  "saturday": ["Lamb Biryani (1kg)"],
+  "sunday": ["Lamb Biryani (1kg)"],
   ...
 }
 ```
@@ -63,7 +63,7 @@ The easy way, no files to edit: open **https://rowies.co.za/today/** on your pho
 - tap the dish you're cooking and press **Post today's curry**; the site updates straight away
 - **It's sold out** when it's finished
 - **Not cooking today** if there's no curry today (roti can still be ordered)
-- **Undo today's post** to go back to normal (on Thursday to Saturday that means the set meal)
+- **Undo today's post** to go back to normal (on Thursday, Friday and Sunday that means the set meal)
 
 What you post only counts for that day, so tomorrow starts fresh. On set meal days you don't need to post anything unless it sells out.
 

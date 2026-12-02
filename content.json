@@ -14,8 +14,8 @@
     "wednesday": "",
     "thursday": ["Tripe & Trotters"],
     "friday": ["Lamb/Mutton Curry", "Bunny Chow"],
-    "saturday": ["Lamb Biryani (1kg)"],
-    "sunday": ""
+    "saturday": "",
+    "sunday": ["Lamb Biryani (1kg)"]
   },
 
   "hours": {
