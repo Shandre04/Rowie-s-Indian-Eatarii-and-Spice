@@ -46,5 +46,5 @@ One page-load rise on the hero text (the order button never waits), a swing-in f
 ## Order basket (added 2026-11-30)
 
 - Dishes get an outlined turmeric "Add" pill on the menu board; spice prices are paper chips you tap to add that pack size. Chosen items fill in (turmeric on the board, chilli on paper) and show a quantity.
-- A turmeric "Your order" bar (full width on phones, a pill bottom-right on desktop) opens the order as a kitchen docket, the same object as today's special.
+- A drawn woven basket (turmeric circle, chilli count badge, total in a paper chip) sits bottom-right once something is in the order; each Add tosses a small token into it in an arc and the basket wobbles (no motion with reduced-motion). Tapping it opens the order as a kitchen docket, the same object as today's special.
 - The docket sends one pre-typed WhatsApp message. No checkout, no payment, no account: Rowie confirms on WhatsApp. The basket is saved in the browser across pages.

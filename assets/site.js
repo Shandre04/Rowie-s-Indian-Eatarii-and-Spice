@@ -542,11 +542,17 @@
     // ---- the bar and the docket sheet, added once per page ----
     document.body.insertAdjacentHTML("beforeend", `
       <div class="basket" data-show="false">
-        <button type="button" class="basket__open" data-basket-open aria-haspopup="dialog">
-          <span class="basket__count" data-basket-count>0</span>
-          <span class="basket__label">Your order</span>
-          <span class="basket__total" data-basket-total></span>
-          <span class="basket__go">View and send</span>
+        <button type="button" class="basket__open" data-basket-open aria-haspopup="dialog" aria-label="Your order">
+          <span class="basket__total" data-basket-total aria-hidden="true"></span>
+          <span class="basket__circle" aria-hidden="true">
+            <svg class="basket__icon" viewBox="0 0 48 48">
+              <path d="M14 21c0-8 4.5-13 10-13s10 5 10 13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M8 24h32l-3.4 15.2A3 3 0 0 1 33.7 42H14.3a3 3 0 0 1-2.9-2.8Z" fill="currentColor"/>
+              <rect x="5" y="19" width="38" height="6.5" rx="3.25" fill="currentColor"/>
+              <path d="M10.5 30.5h27M12 36h24M18 26.5l1.2 13M24 26.5v13M30 26.5l-1.2 13" fill="none" stroke="#EBA51C" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            </svg>
+            <span class="basket__count" data-basket-count>0</span>
+          </span>
         </button>
       </div>
       <dialog class="sheet" aria-labelledby="sheet-h">
@@ -704,8 +710,10 @@
       bar.dataset.show = String(n > 0);
       bar.inert = n === 0;
       document.body.dataset.basket = n > 0 ? "full" : "empty";
+      const totalText = rand(total()) + (unpriced() ? "+" : "");
       $("[data-basket-count]").textContent = n;
-      $("[data-basket-total]").textContent = rand(total()) + (unpriced() ? "+" : "");
+      $("[data-basket-total]").textContent = totalText;
+      $("[data-basket-open]").setAttribute("aria-label", n ? `Your order: ${n} item${n === 1 ? "" : "s"}, ${totalText}` : "Your order");
       $$("[data-add]").forEach((b) => {
         const q = items.filter((i) => i.k === b.dataset.k && i.n === b.dataset.n && i.s === b.dataset.s).reduce((a, i) => a + i.q, 0);
         b.dataset.qty = q;
@@ -719,7 +727,31 @@
       if (found) found.q += 1; else items.push(it);
       save(); sync();
       live.textContent = `Added ${it.n}${it.s ? " " + it.s : ""}. ${count()} in your order.`;
-      bar.classList.remove("is-bump"); void bar.offsetWidth; bar.classList.add("is-bump");
+      fly(b);
+    }
+
+    // the added item flies from its button into the basket, then the basket gives a little wobble
+    const REDUCE = matchMedia("(prefers-reduced-motion: reduce)");
+    const land = () => { bar.classList.remove("is-landed"); void bar.offsetWidth; bar.classList.add("is-landed"); };
+    function fly(from) {
+      if (REDUCE.matches || !from.getClientRects().length || !bar.animate) { land(); return; }
+      const a = from.getBoundingClientRect(), t = bar.getBoundingClientRect(); // the basket's box never moves, only its button slides
+      const sx = a.left + a.width / 2, sy = a.top + a.height / 2;
+      const dx = t.right - 32 - sx, dy = t.bottom - 32 - sy; // centre of the round basket
+      const across = document.createElement("span"), token = document.createElement("span");
+      across.className = "fly";
+      token.className = "fly__token" + (from.dataset.k === "spice" ? " fly__token--spice" : "");
+      across.style.left = `${sx}px`; across.style.top = `${sy}px`;
+      across.appendChild(token); document.body.appendChild(across);
+      const ms = 560;
+      // sideways at an even pace, up then down like a toss, so it travels in an arc
+      across.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: ms, easing: "linear", fill: "forwards" });
+      const drop = token.animate([
+        { transform: "translateY(0) scale(1)", easing: "cubic-bezier(.2,.7,.4,1)" },
+        { transform: `translateY(${Math.min(0, dy) - 70}px) scale(1.05)`, offset: 0.35, easing: "cubic-bezier(.6,0,.9,.6)" },
+        { transform: `translateY(${dy}px) scale(.45)`, opacity: 0.85 },
+      ], { duration: ms, fill: "forwards" });
+      drop.onfinish = () => { across.remove(); land(); };
     }
 
     function change(ix, d) {

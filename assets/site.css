@@ -755,7 +755,7 @@ a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px
 .add[data-qty]:not([data-qty="0"]) { background: var(--turmeric); border-color: var(--turmeric); color: var(--cumin); }
 .add__qty:empty { display: none; }
 @media (hover: hover) and (pointer: fine) { .add:hover { background: rgba(244,205,114,.14); } .add[data-qty]:not([data-qty="0"]):hover { background: #F3B53A; } }
-.add:focus-visible, .pl__buy:focus-visible, .basket__open:focus-visible, .ol__step button:focus-visible, .sheet__close:focus-visible, .sheet__clear:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+.add:focus-visible, .pl__buy:focus-visible, .basket__open:focus-visible .basket__circle, .ol__step button:focus-visible, .sheet__close:focus-visible, .sheet__clear:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
 
 /* spice prices are tappable chips on the paper packets */
 .pl__buy {
@@ -771,40 +771,54 @@ a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px
 @media (hover: hover) and (pointer: fine) { .pl__buy:hover { border-color: var(--chilli); color: var(--chilli); } .pl__buy[data-qty]:not([data-qty="0"]):hover { background: var(--chilli-deep); color: var(--cream); } }
 .pl__prices { gap: 6px; }
 
-/* the order bar: full width on phones (replaces the plain order bar), a pill bottom-right on wider screens */
+/* the basket: a woven basket in the bottom corner, shown once something is in it */
 .basket {
-  position: fixed; z-index: 45; left: 0; right: 0; bottom: 0;
-  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
-  background: rgba(142, 26, 20, .97); box-shadow: 0 -8px 24px -12px rgba(58,36,22,.6);
-  /* hidden while the basket is empty: slid past the bottom edge (plus room for its desktop lift and shadow) and made invisible once the slide ends */
-  transform: translateY(calc(100% + 48px)); visibility: hidden;
-  transition: transform 280ms var(--ease-out), visibility 0s linear 280ms;
+  position: fixed; z-index: 45; width: max-content;
+  right: max(16px, var(--gutter)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-.basket[data-show="true"] { transform: translateY(0); visibility: visible; transition: transform 280ms var(--ease-out), visibility 0s; }
 .basket__open {
-  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px 8px 10px;
-  border: 0; border-radius: 999px; background: var(--turmeric); color: var(--cumin); cursor: pointer;
-  font: 700 1.05rem/1.1 var(--body); text-align: left; touch-action: manipulation;
-  box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 8px 18px -10px rgba(58,36,22,.6);
+  display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none;
+  color: var(--cumin); cursor: pointer; touch-action: manipulation;
+  /* hidden while empty: dropped below the edge and made invisible once the slide ends */
+  transform: translateY(calc(100% + 40px)) scale(.9); visibility: hidden;
+  transition: transform 320ms var(--ease-out), visibility 0s linear 320ms;
 }
+.basket[data-show="true"] .basket__open { transform: none; visibility: visible; transition: transform 320ms var(--ease-out), visibility 0s; }
+.basket__total {
+  padding: 8px 14px; border-radius: 999px; background: var(--paper); border: 1.5px solid rgba(58,36,22,.18);
+  font-family: var(--display); font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 18px -12px rgba(58,36,22,.6);
+}
+.basket__circle {
+  position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--turmeric);
+  box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 10px 22px -10px rgba(58,36,22,.7);
+  transition: transform 140ms var(--ease-out);
+}
+.basket__open:active .basket__circle { transform: scale(.94); }
+.basket__icon { width: 38px; height: 38px; transform-origin: 50% 85%; }
 .basket__count {
-  min-width: 40px; height: 40px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--cumin); color: var(--cream); font-family: var(--display); font-weight: 800; font-size: 1.1rem;
+  position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--chilli); color: var(--cream); box-shadow: 0 0 0 2px var(--cream);
+  font: 800 .85rem/24px var(--display); text-align: center; font-variant-numeric: tabular-nums;
 }
-.basket__label { flex: 1; }
-.basket__total { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
-.basket__go { font-size: .9rem; padding-left: 12px; border-left: 2px solid rgba(58,36,22,.25); }
-.basket.is-bump .basket__count { animation: basket-bump 360ms var(--ease-out); }
+.basket.is-landed .basket__icon { animation: basket-wobble 520ms var(--ease-out); }
+.basket.is-landed .basket__count { animation: basket-bump 360ms var(--ease-out); }
+@keyframes basket-wobble { 0% { transform: rotate(0); } 20% { transform: rotate(-9deg) translateY(2px); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
 @keyframes basket-bump { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
+/* the token that flies from an Add button into the basket */
+.fly { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; }
+.fly__token {
+  position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--turmeric); box-shadow: 0 0 0 3px var(--cream), 0 6px 12px -4px rgba(58,36,22,.6);
+}
+.fly__token--spice { background: var(--chilli); border-radius: 4px 4px 7px 7px; }
 body[data-basket="full"] .orderbar { display: none; }
 body[data-basket="full"] { padding-bottom: 96px; }
-@media (max-width: 420px) { .basket__go { display: none; } }
-@media (min-width: 760px) {
-  .basket { left: auto; right: var(--gutter); bottom: 20px; padding: 0; background: none; box-shadow: none; }
-  .basket__open { width: auto; min-width: 380px; }
-  body[data-basket="full"] { padding-bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .basket__open { transition: none; }
+  .basket.is-landed .basket__icon, .basket.is-landed .basket__count { animation: none; }
 }
-@media (prefers-reduced-motion: reduce) { .basket { transition: none; } .basket.is-bump .basket__count { animation: none; } }
 
 /* the order sheet is a kitchen docket, like today's special */
 .sheet {
