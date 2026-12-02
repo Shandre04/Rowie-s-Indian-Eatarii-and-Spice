@@ -776,9 +776,11 @@ a.pl__name:focus-visible { outline: 2px solid var(--chilli); outline-offset: 2px
   position: fixed; z-index: 45; left: 0; right: 0; bottom: 0;
   padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
   background: rgba(142, 26, 20, .97); box-shadow: 0 -8px 24px -12px rgba(58,36,22,.6);
-  transform: translateY(120%); transition: transform 280ms var(--ease-out);
+  /* hidden while the basket is empty: slid past the bottom edge (plus room for its desktop lift and shadow) and made invisible once the slide ends */
+  transform: translateY(calc(100% + 48px)); visibility: hidden;
+  transition: transform 280ms var(--ease-out), visibility 0s linear 280ms;
 }
-.basket[data-show="true"] { transform: translateY(0); }
+.basket[data-show="true"] { transform: translateY(0); visibility: visible; transition: transform 280ms var(--ease-out), visibility 0s; }
 .basket__open {
   width: 100%; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 18px 8px 10px;
   border: 0; border-radius: 999px; background: var(--turmeric); color: var(--cumin); cursor: pointer;
