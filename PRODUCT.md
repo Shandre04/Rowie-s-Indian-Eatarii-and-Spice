@@ -50,7 +50,7 @@ A one-owner neighbourhood eatery and spice shop in Plumstead making Durban-style
 
 ## Evidence on Hand
 
-- Real and confirmed: 4.5 stars from 10 reviews. Show exactly that, nothing higher. No individual review quoted without permission.
+- Real and confirmed: 4.9 stars from 11 Google reviews (checked on his Google Business Profile, 2026-12-03). Show exactly that, nothing higher. No individual review quoted without permission.
 - No photos, no logo file, no prices, no menu yet.
 - Never fabricate reviews, awards, founding year, owner name, backstory, prices, allergen info or vegetarian tags.
 
