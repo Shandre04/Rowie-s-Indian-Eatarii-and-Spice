@@ -966,3 +966,38 @@ body[data-basket="full"] { padding-bottom: 96px; }
 @keyframes toast-in { from { transform: translateY(8px); } }
 @media (min-width: 760px) { .toast { left: auto; right: var(--gutter); bottom: 96px; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* ---------- deck suggestions, Dec 2026 ---------- */
+/* today's dish leads the home board */
+.dish[data-today="true"] .dish__desc { color: var(--turmeric-soft); }
+/* one-tap hero order: the count stays on the basket, not the big button */
+.hero .add__qty { display: none; }
+.hero [data-hero-order] { text-align: center; }
+/* rating links to the Google reviews */
+.trust__link { flex-wrap: wrap; row-gap: 2px; color: inherit; text-decoration: none; min-height: 44px; }
+.trust__link > span { text-decoration: underline; text-decoration-color: rgba(245,233,208,.5); text-decoration-thickness: 2px; text-underline-offset: .25em; }
+.trust__more { flex-basis: 100%; padding-left: 24px; }
+@media (hover: hover) and (pointer: fine) { .trust__link:hover > span { text-decoration-color: currentColor; } }
+.trust__link:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 3px; border-radius: 4px; }
+/* "add a roti?" inside the order */
+.upsell {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 14px; padding: 14px 16px; border: 1.5px dashed rgba(184,35,27,.45); border-radius: 12px;
+}
+.upsell__q { display: grid; gap: 2px; margin: 0; }
+.upsell__q span { color: var(--cumin-soft); font-size: .95rem; }
+.upsell .upsell__add { grid-column: auto; grid-row: auto; align-self: center; flex: none; background: var(--chilli); border-color: var(--chilli); color: var(--cream); }
+@media (hover: hover) and (pointer: fine) { .upsell .upsell__add:hover { background: var(--chilli-deep); border-color: var(--chilli-deep); } }
+/* spice jump links */
+.spice-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: -14px 0 30px; }
+.spice-jump[hidden] { display: none; }
+.spice-jump a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  border: 1.5px solid rgba(58,36,22,.35); background: var(--paper); color: var(--cumin);
+  font-weight: 700; font-size: .95rem; text-decoration: none; touch-action: manipulation;
+  transition: background-color 160ms, border-color 160ms, transform 140ms var(--ease-out);
+}
+.spice-jump a:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) { .spice-jump a:hover { border-color: var(--cumin); } }
+.spice-jump a:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+.pl__group { scroll-margin-top: 92px; }

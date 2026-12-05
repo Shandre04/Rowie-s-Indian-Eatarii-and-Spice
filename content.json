@@ -70,6 +70,7 @@
   "spices": [
     {
       "group": "Masala",
+      "short": "Masala",
       "note": "",
       "items": [
         { "name": "Akhni Masala", "prices": {"100g": "R32.95", "250g": "R79.95"}, "soldOut": false },
@@ -97,6 +98,7 @@
     },
     {
       "group": "MSW ready mixes",
+      "short": "MSW mixes",
       "note": "",
       "items": [
         { "name": "MSW Butter Chicken Masala", "prices": {"100g": "R39.95"}, "soldOut": false },
@@ -115,6 +117,7 @@
     },
     {
       "group": "Falooda mix",
+      "short": "Falooda",
       "note": "",
       "items": [
         { "name": "Badam Pista", "prices": {"200g": "R39.95"}, "soldOut": false },
@@ -125,6 +128,7 @@
     },
     {
       "group": "Spices, herbs and seeds",
+      "short": "Spices & herbs",
       "note": "",
       "items": [
         { "name": "Braising Spice", "prices": {"100g": "R35.95"}, "soldOut": false },

@@ -304,6 +304,7 @@
         applyLiveToday(c, live);
         TODAY = todayMenu(c);
         renderSpecial(c);
+        renderHero(c);
         renderSetMealNote(c);
         renderMenu(c, { signatureOnly: true });
         renderMenu(c, { signatureOnly: false });
@@ -351,7 +352,7 @@
     `<button type="button" class="${cls}" data-add data-k="${kind}" data-n="${esc(name)}" data-s="${esc(size)}" data-p="${esc(price)}" data-g="${esc(group)}" aria-label="Add ${esc(name)}${size ? " " + esc(size) : ""} to your order">${label}<span class="add__qty" aria-hidden="true"></span></button>`;
   const PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
-  function dishRow(item, group = "") {
+  function dishRow(item, group = "", today = false) {
     if (!has(item.name)) return ""; // a dish with no name yet stays off the menu
     const name = has(item.name) ? esc(item.name) : ph(item.placeholder || "Dish name");
     const priceHtml = has(item.price)
@@ -362,12 +363,47 @@
       : (has(item.name) && item.placeholder ? ph(item.placeholder) : "");
     const sold = !!item.soldOut;
     const off = !sold && !canOrder(item.name, group);
-    return `<li class="dish" data-soldout="${sold}" data-off="${off}">
+    return `<li class="dish" data-soldout="${sold}" data-off="${off}"${today ? ' data-today="true"' : ""}>
       <span class="dish__name"><span>${name}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</span>
       ${priceHtml}
       ${desc ? `<p class="dish__desc">${desc}</p>` : ""}
       ${off ? '<span class="dish__off">Not today</span>' : !sold ? addBtn("food", item.name, "", item.price || "", group, `${PLUS}Add`) : ""}
     </li>`;
+  }
+
+  const findDish = (c, name) => {
+    for (const g of c?.menu || []) for (const i of g.items || []) if (i.name === name) return { item: i, group: g.group };
+    return null;
+  };
+
+  // hero: on a day with one curry, the big button puts it in the basket and opens the order.
+  // Several dishes (Friday) -> it points at the board. Nothing posted or closed -> the plain WhatsApp button.
+  let HERO = null;
+  function renderHero(c) {
+    const btn = $("[data-hero-order]"), alt = $(".hero__num");
+    if (!btn || !alt) return;
+    HERO ??= { html: btn.innerHTML, href: btn.getAttribute("href"), alt: alt.innerHTML, altHref: alt.getAttribute("href") };
+    ["data-add", "data-open", "data-k", "data-n", "data-s", "data-p", "data-g", "data-qty", "aria-label"].forEach((a) => btn.removeAttribute(a));
+    const names = TODAY.mode === "closed" ? [] : [...TODAY.names];
+    const f = names.length === 1 ? findDish(c, names[0]) : null;
+    if (!names.length) {
+      btn.innerHTML = HERO.html; btn.href = HERO.href; btn.target = "_blank"; btn.rel = "noopener";
+      alt.innerHTML = HERO.alt; alt.href = HERO.altHref; alt.removeAttribute("target"); alt.removeAttribute("rel");
+      return;
+    }
+    btn.removeAttribute("target"); btn.removeAttribute("rel");
+    if (f) {
+      Object.assign(btn.dataset, { add: "", open: "", k: "food", n: f.item.name, s: "", p: f.item.price || "", g: f.group });
+      btn.href = "#";
+      btn.setAttribute("role", "button");
+      btn.innerHTML = `Order today’s ${esc(f.item.name)}<span class="add__qty" aria-hidden="true"></span>`;
+    } else {
+      btn.removeAttribute("role");
+      btn.href = "#menu-h";
+      btn.innerHTML = `Order today’s ${TODAY.mode === "set" ? "set meal" : "curry"}`;
+    }
+    alt.href = wa("Hi Rowie's, I have a question."); alt.target = "_blank"; alt.rel = "noopener";
+    alt.innerHTML = "or <span>&nbsp;ask us on WhatsApp</span>";
   }
 
   function renderMenu(c, { signatureOnly }) {
@@ -378,6 +414,22 @@
       return;
     }
     if (signatureOnly) {
+      const lede = $("[data-board-lede]");
+      if (lede && !lede.dataset.orig) lede.dataset.orig = lede.textContent;
+      const names = TODAY.mode === "closed" ? [] : [...TODAY.names];
+      if (names.length) {
+        const tag = TODAY.mode === "set" ? "Today's set meal" : "Cooking today";
+        const today = names.map((n) => {
+          const f = findDish(c, n) || { item: { name: n, price: c.special?.price || "" }, group: "" };
+          const comes = withSide(f.group, f.item.name) ? "with 2 roti or rice" : /biryani/i.test(f.group) ? "with raita" : "";
+          return dishRow({ ...f.item, description: [tag, comes].filter(Boolean).join(" · ") }, f.group, true);
+        });
+        const extra = c.menu.filter((g) => ANYDAY.has(g.group)).flatMap((g) => (g.items || []).map((i) => dishRow(i, g.group)));
+        host.innerHTML = `<ul class="menu-list">${today.join("")}${extra.join("")}</ul>`;
+        if (lede) lede.textContent = "What you can order today. The full menu has the rest.";
+        return;
+      }
+      if (lede) lede.textContent = lede.dataset.orig;
       const items = c.menu.flatMap((g) => g.items.filter((i) => i.signature && has(i.name)).map((i) => [i, g.group]));
       host.innerHTML = `<ul class="menu-list">${items.map(([i, g]) => dishRow(i, g)).join("")}</ul>`;
       return;
@@ -425,6 +477,7 @@
     return `<li class="pl__row" data-soldout="${sold}">${name}<span class="pl__prices">${prices}</span>${sold ? '<span class="tag">Sold out</span>' : ""}</li>`;
   }
 
+  const spiceId = (g) => "sp-" + g.group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   function spiceCard(g) {
     const lay = spiceLayout(g);
     const wide = g.items.length > 24;
@@ -433,7 +486,7 @@
       ? `<li class="pl__row pl__head" aria-hidden="true"><span>Pack size</span><span class="pl__prices">${lay.sizes.map((z) => `<span class="pl__cell">${esc(z)}</span>`).join("")}</span></li>`
       : "";
     return `
-      <section class="jar pl__group pl--${lay.mode}${wide ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}" style="--cols:${lay.sizes.length}">
+      <section id="${spiceId(g)}" class="jar pl__group pl--${lay.mode}${wide ? " pl__group--wide" : ""}" aria-label="${esc(g.group)}" style="--cols:${lay.sizes.length}">
         <h3 class="jar__name">${esc(g.group)}</h3>
         ${sub ? `<p class="jar__desc">${sub}</p>` : ""}
         <ul class="pl__list">${head}${g.items.map((s) => spiceRow(s, lay, g.group)).join("")}</ul>
@@ -463,6 +516,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         <input id="spice-q" type="search" placeholder="Search spices, like garam masala" autocomplete="off" spellcheck="false" enterkeyhint="search">
       </div>
+      <nav class="spice-jump" aria-label="Jump to a section">${groups.map((g) => `<a href="#${spiceId(g)}">${esc(g.short || g.group)}</a>`).join("")}</nav>
       <p class="spice-search__none" hidden></p>
       <p class="sr-only" role="status" data-spice-count></p>
       <div class="pl">
@@ -474,13 +528,14 @@
 
   // filter the shelf as you type: hides rows that don't match, then any card left empty
   function spiceSearch(host) {
-    const input = $("#spice-q", host), none = $(".spice-search__none", host), count = $("[data-spice-count]", host);
+    const input = $("#spice-q", host), none = $(".spice-search__none", host), count = $("[data-spice-count]", host), jump = $(".spice-jump", host);
     const norm = (s) => s.toLowerCase().replace(/chilly/g, "chilli").replace(/[^a-z0-9]+/g, " ").trim();
     const rows = $$(".pl__row:not(.pl__head)", host).map((r) => [r, norm(r.querySelector(".pl__name").textContent + (r.closest(".pl__group--wide") ? "" : " " + r.closest(".pl__group").getAttribute("aria-label")))]);
     let t;
     input.addEventListener("input", () => {
       const words = norm(input.value).split(" ").filter(Boolean);
       let shown = 0;
+      if (jump) jump.hidden = words.length > 0; // the links would point at hidden sections
       rows.forEach(([r, text]) => { const hit = words.every((w) => text.includes(w)); r.hidden = !hit; if (hit) shown++; });
       $$(".pl__group", host).forEach((g) => { g.hidden = !$(".pl__row:not(.pl__head):not([hidden])", g); });
       $$(".pl__stack, .pl__top", host).forEach((s) => { s.hidden = !$(".pl__group:not([hidden])", s); });
@@ -527,8 +582,10 @@
   const rand = (n) => "R" + (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   const isCurry = (g) => /curr/i.test(g || "");
+  const withSide = (g, n) => isCurry(g) && !/bunny/i.test(n || ""); // bunny chow comes in bread, so no rice or roti
 
-  function basket() {
+  function basket(c) {
+    const ROTI = (c?.menu || []).filter((g) => g.anyDay).flatMap((g) => (g.items || []).filter((i) => has(i.name)).map((i) => ({ ...i, g: g.group })))[0];
     let items = [];
     try { items = JSON.parse(localStorage.getItem(BASKET_KEY)) || []; } catch (e) { items = []; }
     if (!Array.isArray(items)) items = [];
@@ -587,7 +644,7 @@
     function message() {
       const line = (i) => {
         const each = money(i.p);
-        const side = isCurry(i.g) ? `, with ${i.side === "roti" ? "2 roti" : "basmati rice"}` : "";
+        const side = withSide(i.g, i.n) ? `, with ${i.side === "roti" ? "2 roti" : "basmati rice"}` : "";
         return `${i.q} × ${i.n}${i.s ? ` (${i.s})` : ""}${side}${each !== null ? ` · ${rand(each * i.q)}` : ""}`;
       };
       const food = items.filter((i) => i.k === "food"), spice = items.filter((i) => i.k === "spice");
@@ -604,6 +661,16 @@
       ].filter(Boolean).join("\n");
     }
 
+    // a curry in the order and no roti yet: offer the pack once, right under the food
+    function upsell() {
+      if (!ROTI || TODAY.mode === "closed" || items.some((i) => i.n === ROTI.name) || !items.some((i) => i.k === "food" && withSide(i.g, i.n))) return "";
+      const what = ROTI.name.replace(/^roti \(pack of (\d+)\)$/i, "roti pack ($1)");
+      return `<div class="upsell">
+          <p class="upsell__q"><strong>Add a ${esc(what)}?</strong><span>${ROTI.price ? esc(ROTI.price) + " · " : ""}goes with your curry</span></p>
+          ${addBtn("food", ROTI.name, "", ROTI.price || "", ROTI.g, `${PLUS}Add`, "add upsell__add")}
+        </div>`;
+    }
+
     function renderBody() {
       if (!items.length) {
         body.innerHTML = `<p class="sheet__empty">Nothing in your order yet. Add dishes from the <a href="menu.html">menu</a> or spices from the <a href="spices.html">spice shelf</a>.</p>`;
@@ -613,7 +680,7 @@
         <li class="ol__row">
           <div class="ol__what">
             <span class="ol__name">${esc(i.n)}${i.s ? ` <small>${esc(i.s)}</small>` : ""}</span>
-            ${isCurry(i.g) ? `<label class="ol__side"><span class="sr-only">Served with</span><select data-side="${ix}">
+            ${withSide(i.g, i.n) ? `<label class="ol__side"><span class="sr-only">Served with</span><select data-side="${ix}">
               <option value="rice"${i.side !== "roti" ? " selected" : ""}>with basmati rice</option>
               <option value="roti"${i.side === "roti" ? " selected" : ""}>with 2 roti</option></select></label>` : ""}
           </div>
@@ -629,7 +696,7 @@
         return list.length ? `<h3 class="ol__h">${title}</h3><ul class="ol">${list.map(([i, ix]) => row(i, ix)).join("")}</ul>` : "";
       };
       body.innerHTML = `
-        ${group("food", "Food")}${group("spice", "Spices")}
+        ${group("food", "Food")}${upsell()}${group("spice", "Spices")}
         <p class="ol__total"><span>Total</span><span data-sheet-total>${rand(total())}</span></p>
         ${unpriced() ? `<p class="sheet__fine">Some items have no price on the site yet. Rowie will tell you on WhatsApp.</p>` : ""}
         <fieldset class="sheet__how">
@@ -689,7 +756,7 @@
       } else {
         host.innerHTML = `
           <a class="btn btn--order sheet__send" data-basket-send href="#" role="button">${WA_ICON}Send order on WhatsApp</a>
-          <p class="sheet__fine">This opens WhatsApp with your order typed out. Nothing is paid here: Rowie confirms your order and the total on WhatsApp. Meals are ready from 12:30.</p>
+          <p class="sheet__fine"><strong>Pay cash, card or EFT.</strong> Nothing is paid here: this opens WhatsApp with your order typed out, and Rowie confirms the total. Meals are ready from 12:30.</p>
           <button type="button" class="sheet__clear" data-basket-clear>Clear order</button>`;
         syncSend();
       }
@@ -721,13 +788,13 @@
       });
     }
 
-    function add(b) {
+    function add(b, quiet) {
       const it = { k: b.dataset.k, n: b.dataset.n, s: b.dataset.s, p: b.dataset.p, g: b.dataset.g, q: 1 };
       const found = items.find((i) => keyOf(i) === keyOf(it));
       if (found) found.q += 1; else items.push(it);
       save(); sync();
       live.textContent = `Added ${it.n}${it.s ? " " + it.s : ""}. ${count()} in your order.`;
-      fly(b);
+      if (!quiet) fly(b);
     }
 
     // the added item flies from its button into the basket, then the basket gives a little wobble
@@ -780,7 +847,14 @@
         }
         return;
       }
-      if (t.matches("[data-add]")) add(t);
+      if (t.matches("[data-add]")) {
+        e.preventDefault();
+        const open = t.hasAttribute("data-open");
+        const there = items.some((i) => i.k === t.dataset.k && i.n === t.dataset.n && i.s === t.dataset.s);
+        if (!(open && there)) add(t, open || sheet.open);
+        if (open) { confirm = null; renderBody(); sheet.showModal(); }
+        else if (sheet.open) renderBody();
+      }
       else if (t.matches("[data-basket-open]")) { confirm = null; renderBody(); sheet.showModal(); }
       else if (t.matches("[data-basket-go]")) { confirm = "sent"; setTimeout(renderActions, 0); }   // let the link open WhatsApp first
       else if (t.matches("[data-basket-back]")) { confirm = null; renderActions(); $("[data-basket-send]")?.focus(); }
@@ -1051,11 +1125,12 @@
     TODAY = todayMenu(c);
     ANYDAY = new Set((c?.menu || []).filter((g) => g.anyDay).map((g) => g.group));
     renderSpecial(c);
+    renderHero(c);
     renderSetMealNote(c);
     renderMenu(c, { signatureOnly: true });
     renderMenu(c, { signatureOnly: false });
     renderSpices(c);
-    const bk = basket();
+    const bk = basket(c);
     bk.sync();
     watchLiveToday(base, firstLive, bk);
     injectJsonLd(c);
